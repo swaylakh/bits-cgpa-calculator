@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BITS CGPA Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fdf8ff; --surface:#f6f0fb; --card:#ffffff; --ink:#1d1a22; --muted:#6b6475;
+  --line:#e4dcec; --primary:#6750a4; --primary-ink:#ffffff; --tonal:#e9ddff; --tonal-ink:#22005d;
+  --good:#1e7a4f; --warn:#a15c00; --bad:#b3261e; --chip:#efe7f7;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(60,30,110,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#141218; --surface:#1d1b22; --card:#211f26; --ink:#e6e0e9; --muted:#a59fae; --line:#38333f;
+    --primary:#d0bcff; --primary-ink:#381e72; --tonal:#4a4458; --tonal-ink:#e8def8; --chip:#2b2832;
+    --good:#7fd1a6; --warn:#f0b35e; --bad:#f2b8b5; --shadow:none;}
+}
+:root{color-scheme:light}
+@media (prefers-color-scheme: dark){:root{color-scheme:dark}}
+select option{background:var(--card);color:var(--ink)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Montserrat,system-ui,sans-serif;font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{max-width:760px;margin:0 auto;padding:12px 16px 96px;min-height:100vh}
+.top{display:flex;align-items:center;gap:8px}
+.top .grow{flex:1}
+select.sem{border:1px solid var(--muted);border-radius:6px;background:transparent;padding:6px 10px;min-width:110px}
+.icon-btn{border:0;background:transparent;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.icon-btn:hover{background:var(--chip)}
+.icon-btn svg{width:22px;height:22px}
+.pill{border:1px solid var(--muted);background:transparent;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:500;font-size:13px}
+.pill.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.pill:hover{filter:brightness(.97)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin:14px 0 8px}
+.stat{display:flex;justify-content:space-between;align-items:baseline}
+.stat .k{font-weight:600}
+.stat .v{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat.sub .k{font-size:13px;font-weight:500;color:var(--muted)}
+.stat.sub .v{font-size:16px;font-weight:600}
+.mode-note{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.actions{display:flex;gap:10px;align-items:center;margin:8px 0 14px}
+.actions .add{flex:1;border:1px solid var(--muted);border-radius:999px;background:transparent;padding:8px;color:var(--primary);font-weight:600;cursor:pointer}
+.actions .add:hover{background:var(--chip)}
+.actions select{border:1px solid var(--muted);border-radius:4px;background:transparent;padding:7px 8px;font-size:12px}
+.import-banner{display:flex;gap:12px;align-items:center;background:var(--tonal);color:var(--tonal-ink);border-radius:16px;padding:12px 14px;margin:6px 0 14px}
+.import-banner p{margin:0;flex:1;font-size:13px;line-height:1.4}
+.import-banner b{display:block;font-size:14px}
+.list{display:flex;flex-direction:column;gap:8px}
+.course{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;box-shadow:var(--shadow)}
+.course .code{font-weight:700;font-size:14px;letter-spacing:.2px}
+.course .title{font-size:12.5px;color:var(--muted);grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.course .meta{grid-column:1;display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:11px;background:var(--chip);border-radius:999px;padding:2px 8px;color:var(--muted);font-weight:500}
+.chip.tag{color:var(--primary)}
+.course .cr{grid-row:1 / span 3;grid-column:2;text-align:center;font-size:12px;color:var(--muted);cursor:pointer}
+.course .cr b{display:block;font-size:18px;color:var(--ink)}
+.course .gsel{grid-row:1 / span 3;grid-column:3;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.course select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);min-width:72px;font-weight:600}
+.course select.ng{color:var(--muted);font-weight:500}
+.course .del{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:11px;padding:0}
+.course .del:hover{color:var(--bad)}
+.course .was{font-size:11px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:40px 10px;font-size:14px;line-height:1.6}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 8px;z-index:5}
+nav.bottom button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);cursor:pointer;padding:4px 18px;border-radius:14px}
+nav.bottom button svg{width:22px;height:22px}
+nav.bottom button.on{color:var(--primary);font-weight:600}
+nav.bottom button.on svg{background:var(--tonal);border-radius:12px;padding:2px 14px;width:52px;box-sizing:content-box;height:22px;margin:0 -16px}
+/* compare */
+table.cmp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5px;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+table.cmp th,table.cmp td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line)}
+table.cmp th:first-child,table.cmp td:first-child{text-align:left}
+table.cmp th{font-size:12px;color:var(--muted);font-weight:600;background:var(--surface)}
+.delta.up{color:var(--good)} .delta.down{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin:14px 0}
+.card h3{margin:0 0 10px;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:120px}
+.field label{font-size:12px;color:var(--muted);font-weight:500}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--surface);width:100%}
+.result{margin-top:12px;font-size:14px;line-height:1.5}
+.result b{font-size:22px}
+/* dialog */
+.scrim{position:fixed;inset:0;background:rgba(20,10,30,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.scrim.open{display:flex}
+.dlg{background:var(--card);border-radius:24px;max-width:560px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.dlg h2{margin:0 0 12px;font-size:19px;font-weight:600;text-align:center}
+.dlg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer;background:var(--tonal);color:var(--tonal-ink)}
+.btn.primary{background:var(--primary);color:var(--primary-ink)}
+.btn.text{background:transparent;color:var(--primary)}
+.btn.danger{background:transparent;color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.sugg{border:1px solid var(--line);border-radius:10px;margin-top:4px;max-height:220px;overflow:auto;display:none}
+.sugg.show{display:block}
+.sugg div{padding:8px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line)}
+.sugg div:last-child{border-bottom:0}
+.sugg div:hover,.sugg div.act{background:var(--chip)}
+.sugg small{color:var(--muted);margin-left:6px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center;cursor:pointer;color:var(--muted);font-size:13.5px;line-height:1.5}
+.drop.over{border-color:var(--primary);background:var(--chip)}
+.drop b{color:var(--ink);font-size:15px}
+.or{text-align:center;color:var(--muted);font-size:12px;margin:10px 0}
+textarea.paste{width:100%;min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.preview{margin-top:12px}
+.preview .sum{background:var(--surface);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.6}
+.preview .sum .ok{color:var(--good);font-weight:600}
+.preview .sum .bad{color:var(--warn);font-weight:600}
+.preview details{border-bottom:1px solid var(--line);padding:6px 2px}
+.preview summary{cursor:pointer;font-size:13.5px;font-weight:600}
+.preview summary span{color:var(--muted);font-weight:500;margin-left:6px}
+.preview table{width:100%;font-size:12px;border-collapse:collapse;margin:6px 0}
+.preview td{padding:3px 4px;border-bottom:1px solid var(--line)}
+.preview td.r{text-align:right}
+.status{font-size:13px;margin-top:8px;color:var(--muted)}
+.status.err{color:var(--bad)}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(20px);background:#322f35;color:#f5eff7;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;z-index:30;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+svg.chart{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.wide{display:inline}@media (max-width:440px){.wide{display:none}.stat .v{font-size:26px}}
+.small{font-size:12px;color:var(--muted);line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<nav class="bottom" id="nav">
+  <button data-tab="actual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 3-3.5 5-3.5s4 1 5 3.5"/></svg>Actual</button>
+  <button data-tab="compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Compare</button>
+</nav>
+
+<div class="scrim" id="scrim"><div class="dlg" id="dlg"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" accept=".pdf,application/pdf" hidden>
+<input type="file" id="jsonIn" accept=".json,application/json" hidden>
+
+<script>
+const CAT = {"AN F311":["Principles of Aerodynamics",3],"AN F312":["Aircraft Propulsion",3],"AN F313":["Flight Mechanics and Controls",3],"AN F314":["Introduction to Flight",3],"AN F315":["Aircraft Structures",3],"BIO F101":["Introduction to Biological Sciences",3],"BIO F110":["Biology Laboratory",1],"BIO F111":["General Biology",3],"BIO F201":["Introductory Biology",4],"BIO F211":["Biological Chemistry",3],"BIO F212":["Microbiology",4],"BIO F213":["Cell Biology ",3],"BIO F214":["Integrated Biology",3],"BIO F215":["Biophysics",3],"BIO F216":["Water, Sanitation and Solid Waste Management",3],"BIO F217":["Laboratory for Water, Sanitation and Solid Waste Management",3],"BIO F231":["Biology Project Laboratory",3],"BIO F241":["Ecology & Environmental Science",3],"BIO F242":["Intro to Bioinformatics",3],"BIO F243":["Genetics",3],"BIO F244":["Intru Methods of Anal",4],"BIO F266":["Study Project",3],"BIO F311":["Recombinant DNA Tech",3],"BIO F312":["Plant Physiology",3],"BIO F313":["Animal Physiology",3],"BIO F314":["Conservation Biology",3],"BIO F315":["Applied Nutrition and Nutraceuticals",2],"BIO F341":["Developmental Biology",3],"BIO F342":["Immunology",3],"BIO F352":["Cell and Tissue Culture Technology",4],"BIO F366":["Lab Project",3],"BIO F367":["Lab Project",3],"BIO F376":["Design Project",3],"BIO F377":["Design Project",3],"BIO F411":["Laboratory",3],"BIO F413":["Molecular Biology of Cell",3],"BIO F417":["Biomolecular Modelling",3],"BIO F418":["Genetic Engineering Tech",4],"BIO F419":["Molecular Evolution",3],"BIO F421":["Enzymology",3],"BIO F431":["Reproductive Physiology",3],"BIO F441":["Biochemical Engineering",3],"BIO F451":["Bioprocess Technology",3],"BIO F491":["Special Projects",3],"BIO G512":["Molecular Mechanism of Gene Expression",5],"BIO G513":["Microbial and Fermentation Technology",5],"BIO G514":["Molecular Immunology",4],"BIO G515":["Stem Cell and Regenerative Biology",4],"BIO G522":["Interferon Technology",4],"BIO G523":["Advanced and Applied Microbiology",5],"BIO G524":["Animal Cell Technology",5],"BIO G525":["Environmental Biotechnology & Waste Management",5],"BIO G526":["Cancer Biology",5],"BIO G532":["Biostatistics and Biomodeling",4],"BIO G542":["Adv Cell & Molecular Biology",null],"BIO G544":["Bioremediation and Biometallurgy",5],"BIO G545":["Molecular Parasitology and Vector Biology",5],"BIO G561":["Advances in Recombinant DNA Technology",5],"BIO G570":["Recent Developments in Biology",1],"BIO G612":["Human Genetics",5],"BIO G631":["Membrane and Liposome Technology",4],"BIO G632":["Transgenic Technology",5],"BIO G642":["Experimental Techniques",4],"BIO G643":["Plant Biotechnology",5],"BIO G651":["Protein and Enzyme Bioengineering",5],"BIO G661":["Gene Toxicology",4],"BIO G671":["Bioconversion Technology",5],"BIO U101":["Intro To Bio Sciences",null],"BIOT F211":["Biological Chemistry",3],"BIOT F212":["Microbiology",4],"BIOT F213":["Cell Biology",3],"BIOT F215":["Biophysics",3],"BIOT F241":["Genetic Engineering Techniques",4],"BIOT F242":["Introduction to Bioinformatics",3],"BIOT F243":["Genetics",3],"BIOT F244":["Instrumental Methods of Analysis",4],"BIOT F266":["Study Project",3],"BIOT F311":["Recombinant DNA Technology",3],"BIOT F314":["Industrial Microbiology and Bioprocess Engineering",4],"BIOT F342":["Immunology",3],"BIOT F343":["Experiments in Biotechnology",3],"BIOT F344":["Downstream Processing",3],"BIOT F345":["Proteomics",3],"BIOT F346":["Genomics",3],"BIOT F347":["Immunotechnology",3],"BIOT F352":["Cell and Tissue Culture Technology",3],"BIOT F366":["Lab Project",3],"BIOT F367":["Lab Project",3],"BIOT F376":["Design Project",3],"BIOT F377":["Design Project",3],"BIOT F413":["Molecular Biology of the Cell",3],"BIOT F416":["Introduction to Pharmaceutical Biotechnology",3],"BIOT F417":["Biomolecular Modeling",3],"BIOT F420":["Introduction to Plant Biotechnology",3],"BIOT F422":["Nanobiotechnology",3],"BIOT F423":["Drug Design and Delivery",3],"BIOT F424":["Food Biotechnology",3],"BITS F101":["Social Conduct",0.5],"BITS F102":["Innovation and Design Thinking",1],"BITS F103":["Engineering Design and Prototyping",4],"BITS F110":["Engineering Graphics",2],"BITS F111":["Thermodynamics",3],"BITS F112":["Technical Report Writing",2],"BITS F113":["General Mathematics I",3],"BITS F114":["General Mathematics II",3],"BITS F201":["Material Science and Engineering",3],"BITS F211":["Introduction to IPR",1],"BITS F212":["Introduction to Human Rights",1],"BITS F213":["Introduction to Environmental studies",1],"BITS F214":["Science, Technology and Modernity",3],"BITS F215":["Applications of Bio-Medical Instrumentation Techniques in Healthcare",2],"BITS F217":["Environment, Development and Climate Change",3],"BITS F218":["General Mathematics III",3],"BITS F219":["Process Engineering",3],"BITS F221":["Practice School I",5],"BITS F225":["Environmental Studies",3],"BITS F226":["Soft Skills for Professionals",3],"BITS F231":["Practice School I",5],"BITS F232":["Foundations of Data Structures and Algorithms",4],"BITS F240":["Intro To Env & Sust System Eng",null],"BITS F241":["Practice School I",3],"BITS F311":["Image Processing",3],"BITS F312":["Neural Networks and Fuzzy Logic",3],"BITS F313":["Multicriterion Decision Making in Engg. and Management",3],"BITS F314":["Game Theory and Its Applications",3],"BITS F315":["Introduction to Cognitive Neuroscience",3],"BITS F316":["Non Linear Dynamics and Chaos",3],"BITS F317":["Theoretical Neuroscience",3],"BITS F319":["Negotiation Skills and Techniques",2],"BITS F320":["Managerial Skills",2],"BITS F321":["Legal and Economic Environment of Business",4],"BITS F322":["Venture Team Development and Organisation",3],"BITS F323":["Venture Finance",3],"BITS F324":["Strategy For Entrepreneur",3],"BITS F325":["New Product and Service Design",3],"BITS F326":["Design Thinking for Innovation and Entrepreneurship",3],"BITS F327":["AI for Robotics",3],"BITS F328":["Innovation Ecosystem and the Future of Work",4],"BITS F331":["Quantum Information and Computation",3],"BITS F333":["Project on Organisational Aspects",3],"BITS F334":["Project on Organisational Aspects",3],"BITS F343":["Fuzzy Logic and Applications",3],"BITS F345":["Information Law and Cyber Law",3],"BITS F351":["Nonlinear Dynamics and Chaos",3],"BITS F364":["Human - Computer Interaction",3],"BITS F372":["Data Communications and Networks",3],"BITS F381":["TIC Projects",3],"BITS F382":["Reading Course",3],"BITS F383":["TIC Projects",3],"BITS F385":["Introduction to Gender Studies",3],"BITS F386":["Quantum Information and Computation",3],"BITS F398":["Creative Multimedia",3],"BITS F399":["Humanistic Theories of Science and Technology",3],"BITS F407":["Selected Readings",3],"BITS F412":["Practice School II",20],"BITS F413":["Practice School II",20],"BITS F414":["Introduction to Bioinformatics",3],"BITS F415":["Introduction to MEMS",4],"BITS F416":["Introduction to Nanoscience",3],"BITS F417":["Microfluidics and its application",4],"BITS F418":["Introduction to Biomedical Engineering",4],"BITS F419":["Management of Cross Cultural Engineering Teams",3],"BITS F422":["Thesis",16],"BITS F423":["Thesis",9],"BITS F424":["Thesis",9],"BITS F427":["Digital Marketing",3],"BITS F428":["Essentials of Strategic Management",3],"BITS F429":["Nanotechnology for Renewable Energy and Environment",4],"BITS F430":["Renewable Energy Laboratory",2],"BITS F431":["Flexible Manufacturing Systems",3],"BITS F433":["Supply Chain Analytics",4],"BITS F437":["Technical Communication",3],"BITS F441":["Robotics",3],"BITS F442":["Remote Sensing and Image Processing",3],"BITS F444":["Artificial Intelligence",3],"BITS F445":["Neural Networks and Applications",3],"BITS F446":["Pattern Recognition",3],"BITS F447":["Multimedia Computing",3],"BITS F448":["Retail Management Systems",3],"BITS F449":["Financial Engineering",3],"BITS F452":["Blockchain Technology",3],"BITS F453":["Computational Learning Theory",3],"BITS F454":["Bio-Inspired Intelligence: Algorithms and Applications",3],"BITS F461":["Software Engineering",3],"BITS F462":["Renewable Energy",3],"BITS F463":["Cryptography",3],"BITS F464":["Machine Learning",3],"BITS F465":["Enterprise Computing",4],"BITS F466":["Service Oriented Computing",4],"BITS F467":["Bioethics and Biosafety",3],"BITS F468":["New Venture Creation",3],"BITS F469":["Financing Infrastructure Projects",3],"BITS F471":["Intro To Large Language Models",null],"BITS F482":["Creating and Leading Entrepreneurial Organisations",3],"BITS F488":["Services Management Systems",3],"BITS F489":["Enterprise Resource Planning",3],"BITS F490":["Project Management",4],"BITS F493":["Business Analysis and Valuation",3],"BITS F494":["Environmental Impact Assessment",4],"BITS G516":["Introduction to Business Sustainability",3],"BITS G517":["Cross Cultural Management",3],"BITS U103":["Engg Design & Prototyping",null],"BITS U103R":["Engg Design & Prototyping",null],"CE F211":["Mechanics Of Solids",3],"CE F212":["Transport Phenomena",3],"CE F213":["Surveying",4],"CE F214":["Construction Materials",3],"CE F230":["Civil Engineering Materials",4],"CE F231":["Fluid Mechanics",3],"CE F241":["Analysis of Structures",3],"CE F242":["Construction Planning and Technology",3],"CE F243":["Soil Mechanics",4],"CE F244":["Highway Engineering",4],"CE F266":["Study Project",3],"CE F311":["Design of Concrete Structures",4],"CE F312":["Hydraulics Engineering",4],"CE F313":["Foundation Engineering",3],"CE F320":["Design of Reinforced Concrete Structures",3],"CE F321":["Engineering Hydrology",3],"CE F323":["Introduction to Environmental Engineering",3],"CE F324":["Numerical Analysis",3],"CE F325":["Fundamentals of Rock Mechanics",3],"CE F342":["Water & Waste Water Treatment",4],"CE F343":["Design of Steel Structures",3],"CE F345":["Computational Geomechanics",3],"CE F366":["Lab Project",3],"CE F367":["Lab Project",3],"CE F376":["Design Project",3],"CE F377":["Design Project",3],"CE F411":["Operation Research for Engineers",3],"CE F412":["Disaster Management",3],"CE F413":["Advanced Structural Design",3],"CE F414":["Introduction to Environmental Engineering",3],"CE F415":["Design of Prestressed Concrete Structure",3],"CE F416":["Computer Applications in Civil Engineering",4],"CE F417":["Applications of Artificial Intelligence in Civil Engg.",3],"CE F419":["Geotechnical Earthquake Engg. and Machine Foundation",3],"CE F420":["Introduction to Bridge Engineering",3],"CE F421":["Analysis and Design of FRP Reinforced Concrete Structures",3],"CE F422":["Urban Hydrology",3],"CE F423":["Green Buildings and Energy Conservation",3],"CE F425":["Airport, Railways and Waterways",3],"CE F426":["Geosynthetics and Reinforced Soil Structure",3],"CE F427":["System Modeling and Analysis",3],"CE F428":["Earthquake Resistant Design and Construction",3],"CE F429":["Design of Foundation Systems",3],"CE F430":["Design of Advanced Concrete Structures",3],"CE F431":["Principles of Geographical Information Systems",4],"CE F432":["Structural Dynamics",3],"CE F433":["Remote Sensing and Image Processing",4],"CE F434":["Environmental Impact Assessment",3],"CE F435":["Introduction to Finite Element Methods",3],"CE F491":["Special Projects",3],"CHE F211":["Chemical Process Calculations",3],"CHE F212":["Fluid Mechanics",3],"CHE F213":["Chemical Engineering Thermodynamics",3],"CHE F214":["Engineering Chemistry",3],"CHE F241":["Heat Transfer",3],"CHE F242":["Numerical Methods for Chemical Engineers",3],"CHE F243":["Material Science and Engineering",3],"CHE F244":["Separation Processes I",3],"CHE F266":["Study Project",3],"CHE F311":["Kinetics and Reactor Design",3],"CHE F312":["Chemical Engineering Lab I",3],"CHE F313":["Separation Processes II",3],"CHE F314":["Process Design Principles I",3],"CHE F315":["Machine Learning for Chemical Engineers",3],"CHE F341":["Chemical Engineering Lab II",3],"CHE F342":["Process Dynamics and Control",3],"CHE F343":["Process Design Principles II",3],"CHE F366":["Lab Project",3],"CHE F367":["Lab Project",3],"CHE F376":["Design Project",3],"CHE F377":["Design Project",3],"CHE F411":["Environmental Pollution Control",3],"CHE F412":["Process Equipment Design",3],"CHE F413":["Process Plant Safety",3],"CHE F414":["Transport Phenomena",3],"CHE F415":["Molecular and Statistical Thermodynamics",3],"CHE F416":["Process Plant Design Project I",3],"CHE F417":["Process Plant Design Project II",3],"CHE F418":["Modelling and Simulation in Chemical Engineering",3],"CHE F419":["Chemical Process Technology",3],"CHE F421":["Bio-chemical Engineering",3],"CHE F422":["Petroleum Refining Technology",3],"CHE F423":["Membrane Science and Engineering",3],"CHE F424":["Rheology of Complex Fluids",3],"CHE F433":["Corrosion Engineering",3],"CHE F471":["Advanced Process Control",3],"CHE F491":["Special Projects",3],"CHE F497":["Atomic and Molecular Simulations",3],"CHE F498":["Colloids and Interface Engineering",3],"CHE G511":["Fluidization Engineering",4],"CHE G512":["Petroleum Refining and Petrochemicals",4],"CHE G513":["Environmental Management Systems",5],"CHE G522":["Polymer Technology",4],"CHE G523":["Mathematical Methods in Chemical Engineering",5],"CHE G524":["Introduction to Multiphase flow",4],"CHE G526":["Nuclear Engineering",4],"CHE G527":["Energy Conservation and Management",4],"CHE G528":["Introduction to Nanoscience & Technology",4],"CHE G529":["Pulp & Paper Technology",4],"CHE G532":["Alternate Energy Resources",4],"CHE G533":["Petroleum Product Characterization",5],"CHE G551":["Advanced Separation Technology",5],"CHE G552":["Advanced Transport Phenomena",5],"CHE G554":["Computational Fluid Dynamics",4],"CHE G556":["Electrochemical Engineering",4],"CHE G557":["Energy Systems Engineering",4],"CHE G558":["Chemical Process Optimization",4],"CHE G568":["Modeling and Simulation in Petroleum Refining",4],"CHE G613":["Advanced Mass Transfer",5],"CHE G614":["Advanced Heat Transfer",5],"CHE G616":["Petroleum Reservoir Engineering",5],"CHE G617":["Petroleum Refinery Engg.",5],"CHE G618":["Petroleum Downstream Processing",5],"CHE G619":["Process Intensification",5],"CHE G620":["Energy Integration Analysis",4],"CHE G622":["Advanced Chemical Engineering Thermodynamics",5],"CHE G641":["Reaction Engineering",5],"CHE U414":["Transport Phenomena",null],"CHEM F101":["Fundamentals of Chemistry",3],"CHEM F110":["Chemistry Laboratory",1],"CHEM F111":["General Chemistry",3],"CHEM F211":["Physical Chemistry I",3],"CHEM F212":["Organic Chemistry I",3],"CHEM F213":["Physical Chemistry II",3],"CHEM F214":["Inorganic Chemistry I",3],"CHEM F215":["Food Chemistry",null],"CHEM F223":["Colloid & Surface Chem",null],"CHEM F241":["Inorganic Chemistry II",3],"CHEM F242":["Chemical Experimentation I",3],"CHEM F243":["Organic Chemistry II",3],"CHEM F244":["Physical Chemistry III",3],"CHEM F266":["Study Project",3],"CHEM F311":["Organic Chemistry III",3],"CHEM F312":["Physical Chemistry IV",3],"CHEM F313":["Instru Methods Of Anal",4],"CHEM F320":["Introductory Computational Chemistry Laboratory",2],"CHEM F323":["Biophysical Chemistry",3],"CHEM F324":["Numerical Methods in Chemistry",4],"CHEM F325":["Polymer Chemistry",3],"CHEM F326":["Solid State Chemistry",3],"CHEM F327":["Electrochemistry: Fundamentals and Applications",3],"CHEM F328":["Supramolecular Chemistry",3],"CHEM F329":["Analytical Chemistry",4],"CHEM F330":["Photophysical Chemistry",4],"CHEM F333":["Chemistry of Materials",3],"CHEM F334":["Magnetic Resonance",3],"CHEM F335":["Organic Chemistry and Drug Design",3],"CHEM F336":["Nanochemistry",4],"CHEM F337":["Green Chemistry and Catalysis",3],"CHEM F341":["Chemical Experimentation II",4],"CHEM F342":["Organic Chemistry IV",3],"CHEM F343":["Inorganic Chemistry III",3],"CHEM F366":["Lab Project",3],"CHEM F367":["Lab Project",3],"CHEM F376":["Design Project",3],"CHEM F377":["Design Project",3],"CHEM F412":["Photochemistry and Laser Spectroscopy",3],"CHEM F413":["Electron Correlation In Atoms And Molecules",4],"CHEM F414":["Bio and Chemical Sensors",3],"CHEM F415":["Frontiers in Organic Synthesis",3],"CHEM F416":["Applied Crystallography",3],"CHEM F422":["Statistical Thermodynamics",3],"CHEM F423":["Astrochemistry",3],"CHEM F430":["Atmospheric Chemistry",3],"CHEM F431":["Sustainable Chemistry using Renewables",3],"CHEM F491":["Special Projects",3],"CHEM G521":["Environmental Chemistry",5],"CHEM U101":["Atm Str Bonding & Spectroscopy",null],"CHEM U102":["Str & Reactivity Of Molecules",null],"CHEM U110":["Chemistry Laboratory",null],"CS F111":["Computer Programming",4],"CS F211":["Data Structures & Algorithms",4],"CS F212":["Database Systems",4],"CS F213":["Object Oriented Prog",4],"CS F214":["Logic In Computer Sc",3],"CS F215":["Digital Design",4],"CS F222":["Discrete Structures For Computer Science",3],"CS F241":["Microprocessors & Interfacing",4],"CS F266":["Study Project",3],"CS F301":["Principles of Programming Languages",2],"CS F303":["Computer Networks",4],"CS F314":["Software Development for Portable Devices",3],"CS F315":["Information and Communication Technologies and Development",3],"CS F316":["Quantum Architecture and Programming",3],"CS F317":["Reinforcement Learning",3],"CS F320":["Foundations Of Data Science",3],"CS F342":["Computer Architecture",4],"CS F351":["Theory of Computation",3],"CS F362":["Prog Lang And Compiler Cons",null],"CS F363":["Compiler Construction",3],"CS F364":["Design & Analysis of Algorithms",3],"CS F366":["Lab Project",3],"CS F367":["Lab Project",3],"CS F372":["Operating Systems",3],"CS F376":["Design Project",3],"CS F377":["Design Project",3],"CS F401":["Multimedia Computing",3],"CS F402":["Computational Geometry",3],"CS F404":["Computer Crime and Forensics",2],"CS F406":["Ethical Hacking",3],"CS F407":["Artificial Intelligence",3],"CS F413":["Internetworking Technologies",3],"CS F415":["Data Mining",3],"CS F422":["Parallel Computing",3],"CS F424":["Software for Embedded Systems",4],"CS F425":["Deep Learning",3],"CS F426":["Graph Mining",4],"CS F427":["Performance Analysis of Computer Networks",3],"CS F428":["Special topic in Computer Science",1],"CS F429":["Natural Language Processing",3],"CS F430":["Approximation Algorithms",3],"CS F431":["Combinatorial Optimization",3],"CS F432":["Brain-inspired Deep Learning",3],"CS F433":["Computational Neuroscience",3],"CS F434":["Data Science For Healthcare",null],"CS F437":["Generative AI",3],"CS F441":["Selected Topics from Computer Science",3],"CS F444":["Real Time Systems",3],"CS F446":["Data Storage Technologies and Networks",3],"CS F451":["Combinatorial Mathematics",3],"CS F468":["Information Security Project",3],"CS F469":["Information Retrieval",3],"CS F491":["Special Projects",3],"CS G513":["Network Security",4],"CS G516":["Advanced Database Systems",null],"CS G518":["Internet Of Things: Design & D",null],"CS G519":["Social Media Analytics",4],"CS G520":["Advanced Data Mining",4],"CS G525":["Adv Computer Networks",null],"CS G526":["Adv Algo & Complexity",null],"CS G527":["Cloud Computing",5],"CS G541":["Pervasive Computing",null],"CS G553":["Reconfigurable Computing",5],"CS G557":["Distributed Computing",5],"CS G623":["Advanced Operating Systems",null],"CS U111":["Computl Thinking & Programming",null],"CS U311":["Machine Learning",null],"CS U407":["Artificial Intelligence",null],"CS U422":["Parallel Computing",null],"CS U469":["Information Retrieval",null],"DE G531":["Product Design",null],"DE G611":["Dynamics & Vibration",null],"DE G612":["Material Testing & Selection",null],"ECE F211":["Electrical Machines",4],"ECE F212":["Electromagnetic Theo I",3],"ECE F214":["Electronic Devices",3],"ECE F215":["Digital Design",4],"ECE F216":["Electronic Devices Simulation Laboratory",2],"ECE F241":["Microprocessors and Interfacing",4],"ECE F242":["Control Systems",3],"ECE F243":["Signals & Systems",3],"ECE F244":["Microelectronic Circuits",3],"ECE F266":["Study Project",3],"ECE F311":["Communication Systems",4],"ECE F312":["EM Fields and Microwave Engineering Laboratory",1],"ECE F314":["FGPA Lab",3],"ECE F331":["Microwave Engineering",3],"ECE F341":["Analog Electronics",4],"ECE F343":["Communication Networks",3],"ECE F344":["Information Theory & Coding",3],"ECE F366":["Lab Project",3],"ECE F367":["Lab Project",3],"ECE F376":["Design Project",3],"ECE F377":["Design Project",3],"ECE F414":["Telecommunication Switching Systems & Networks",3],"ECE F416":["Digital Communication",3],"ECE F418":["Modern Communication Technologies",3],"ECE F422":["Modern Control Systems",3],"ECE F424":["Smart Grid For Sustainable Ene",3],"ECE F428":["Energy Storage Systems",3],"ECE F431":["Mobile Telecommunication Networks",3],"ECE F434":["Digital Signal Processing",4],"ECE F438":["Electric Vehicles",3],"ECE F472":["Satellite Communication",3],"ECE F491":["Special Projects",3],"ECOM F211":["Data Structures & Algorithms",4],"ECOM F213":["Object Oriented Programming",4],"ECOM F214":["Electronic Devices",3],"ECOM F215":["Digital Design",4],"ECOM F222":["Discrete Structures for CS",3],"ECOM F241":["Microprocessors and Interfacing",4],"ECOM F242":["Control Systems",3],"ECOM F243":["Signals & Systems",3],"ECOM F244":["Microelectronic Circuits",3],"ECOM F313":["Analog & Digital VLSI Design",3],"ECOM F321":["Real Time Operating Systems",4],"ECOM F342":["Computer Architecture",4],"ECOM F343":["Communication Networks",3],"ECOM F462":["Network Programming",3],"ECON F211":["Principles of Economics",3],"ECON F212":["Funda of Fin and Account",3],"ECON F213":["Mathematic and Stat Method",3],"ECON F214":["Economic Env of Business",3],"ECON F215":["Computational Methods for Economics",3],"ECON F241":["Econometric Methods",3],"ECON F242":["Microeconomics",3],"ECON F243":["Macroeconomics",3],"ECON F244":["Economics of Growth and Development",3],"ECON F266":["Study Project",3],"ECON F311":["International Economics",3],"ECON F312":["Money, Banking and Financial Markets",3],"ECON F313":["Issues in Economic Development",3],"ECON F314":["Industrial Economics",3],"ECON F315":["Financial Management",3],"ECON F341":["Public Finance Theory and Policy",3],"ECON F342":["Applied Econometrics",3],"ECON F343":["Economic Analysis of Public Policy",3],"ECON F344":["Models in Operations Management",3],"ECON F345":["Behavioral Economics",3],"ECON F351":["Indian Economic Development",3],"ECON F352":["Management of Banks and Financial Institutions",3],"ECON F353":["Energy Economics and Policy",3],"ECON F354":["Derivatives & Risk Mgmt",3],"ECON F355":["Buss Anal & Valuation",3],"ECON F356":["Strategic Financial Management",3],"ECON F357":["Management Control System",3],"ECON F366":["Lab Project",3],"ECON F367":["Lab Project",3],"ECON F411":["Project Appraisal",3],"ECON F412":["Secur Anal & Portfol Mgt",3],"ECON F413":["Financial Engineering",3],"ECON F414":["Creating and Leading Entrepreneurial Organizations",3],"ECON F415":["New Venture Creation",3],"ECON F416":["Regional Economics",3],"ECON F417":["Risk Management and Insurance",3],"ECON F418":["Quantitative Analysis of International Trade",3],"ECON F419":["Advanced Microeconomics",3],"ECON F420":["Applied Macroeconometrics",3],"ECON F422":["Functions and Working of Stock Exchanges",3],"ECON F434":["International Business",3],"ECON F435":["Marketing Research",3],"ECON F471":["Resources and Environmental Economics",3],"ECON F491":["Special Projects",3],"EEE F111":["Electrical Sciences",3],"EEE F112":["Electrical Sciences Laboratory",1],"EEE F211":["Electrical Machines",3],"EEE F212":["Electromagnetic Theo I",3],"EEE F213":["Electrical Machines Laboratory",2],"EEE F214":["Electronic Devices",3],"EEE F215":["Digital Design",3],"EEE F216":["Electronic Devices Laboratory",2],"EEE F217":["Digital Design Laboratory",2],"EEE F241":["Microprocessors and Interfacing",3],"EEE F242":["Control Systems",3],"EEE F243":["Signals & Systems",3],"EEE F244":["Microelectronic Circuits",3],"EEE F245":["Control System Laboratory",1],"EEE F246":["Electrical and Electronic Circuits Laboratory",2],"EEE F266":["Study Project",3],"EEE F311":["Communication Systems",3],"EEE F312":["Power Systems",3],"EEE F313":["Analog & Digit Vlsi Des",3],"EEE F314":["FGPA Lab",3],"EEE F316":["Power Systems Laboratory",2],"EEE F317":["Analog & Digital VLSI Design Laboratory",2],"EEE F341":["Analog Electronics",3],"EEE F342":["Power Electronics",4],"EEE F343":["Analog Electronics Laboratory",2],"EEE F344":["Power Electronics Laboratory",2],"EEE F345":["Power Apparatus and Networks",3],"EEE F346":["Data Communication Networks",2],"EEE F347":["Communication Networks Laboratory",2],"EEE F348":["FPGA Based System Design Laboratory",3],"EEE F366":["Lab Project",3],"EEE F367":["Lab Project",3],"EEE F376":["Design Project",3],"EEE F377":["Design Project",3],"EEE F416":["Digital Communication",null],"EEE F422":["Modern Control Systems",null],"EEE F424":["Smart Grid For Sustainable Ene",null],"EEE F431":["Mobile Telecom Networks",null],"EEE F434":["Digital Signal Process",null],"EEE F435":["Digital Image Processing",null],"EEE F437":["Semiconductor Fabrication Tech",null],"EEE F438":["Electric Vehicles",3],"EEE F473":["Wind Electrical System",null],"EEE F477":["Model Of Field-Effect Nanodev",null],"EEE F491":["Special Projects",3],"EEE G512":["Embedded System Design",4],"EEE G513":["Machine Learning For Elect Eng",null],"EEE G515":["Real-Time Embedded Systems",null],"EEE G516":["Signal Theory And Optimization",null],"EEE G622":["Advanced Digital Communi",null],"EEE G626":["Hardware Software COde Design",4],"EEE U111":["Electrical Sciences",null],"EEE U424":["Smart Grid For Sust Energy",null],"EEE U431":["Mobile Telecom Networks",null],"EEE U437":["Semiconductor Fabrication Tech",null],"ENVS F211":["Hydra & Flu Mech",null],"ENVS F212":["Envi Chem & Envi Biotec",null],"FIN F211":["Financial Management",3],"FIN F212":["Fundamentals of Finance and Accounts",3],"FIN F213":["Mathematical and Statistical Methods",3],"FIN F214":["Economic Environment of Business",3],"FIN F242":["Introduction to Financial Mathematics",3],"FIN F243":["Functions and Working of Stock Exchanges",3],"FIN F244":["Indian Financial System",3],"FIN F266":["Study Project",3],"FIN F311":["Derivatives & Risk Mgmt",3],"FIN F312":["Fundamental of Taxation and Audit",3],"FIN F313":["Secur Anal & Portfol Mgt",3],"FIN F314":["Investment Banking and Financial Services",3],"FIN F315":["Financial Management",3],"FIN F341":["International Financial Markets and Services",3],"FIN F342":["Project Finance",3],"FIN F366":["Lab Project",3],"FIN F367":["Lab Project",3],"FIN F414":["Financial Risk Analytics and Risk Management",3],"FIN F491":["Special Projects",3],"GS F211":["Modern Political Concepts",3],"GS F212":["Environment, Development & Climate Change",3],"GS F213":["Development Theories",3],"GS F221":["Business Communication",3],"GS F222":["Language Lab Practice",3],"GS F223":["Introduction to Mass Communication",3],"GS F224":["Print and Audio Visual Advertising",3],"GS F231":["Dynamics of Social Change",3],"GS F232":["Introductory Psychology",3],"GS F233":["Public Policy",3],"GS F234":["Development Economics",3],"GS F241":["Creative Writing",3],"GS F242":["Cultural Studies",3],"GS F243":["Current Affairs",3],"GS F244":["Reporting and Writing for Media",3],"GS F245":["Effective Public Speaking",3],"GS F266":["Study Project",3],"GS F311":["Introduction to Conflict Management",3],"GS F312":["Applied Philosophy",3],"GS F313":["Marxian Thoughts",3],"GS F321":["Mass Media Content and Design",3],"GS F322":["Critical Analysis of Literature and Cinema",3],"GS F325":["Journalism",3],"GS F326":["Creative Thinking",3],"GS F327":["Selected Reading",3],"GS F331":["Techniques in Social Research",3],"GS F332":["Contemporary India",3],"GS F333":["Public Administration",3],"GS F334":["Global Business Technology & Knowledge Sharing",3],"GS F342":["Computer Mediated Communication",3],"GS F343":["Short Film and Video Production",3],"GS F344":["Copywriting",2],"GS F345":["Constitution of India",3],"GS F366":["Lab Project",3],"GS F367":["Lab Project",3],"GS F491":["Special Projects",3],"HSS F101":["Understanding Self and Society",2],"HSS F221":["Readings from Drama",3],"HSS F222":["Linguistics",3],"HSS F223":["Appreciation of Indian Music",3],"HSS F226":["Postmodernism",3],"HSS F227":["Cross Cultural Skills",3],"HSS F228":["Phonetics and Spoken English",3],"HSS F229":["Introduction to Development Studies",3],"HSS F232":["Intro To Dev Studies",3],"HSS F233":["Main Trends in Indian History",3],"HSS F234":["Main Currents of Modern History",3],"HSS F235":["Introductory Philosophy",3],"HSS F236":["Symbolic Logic",3],"HSS F237":["Contemporary Indian English Fiction",3],"HSS F238":["Sports and Society",3],"HSS F242":["Introduction to Phonology",3],"HSS F243":["Introduction to Pedalogy",3],"HSS F244":["Crime and New Media",3],"HSS F245":["Gender, Science and Technology",3],"HSS F246":["Philosophy of N\\u0101g\\u0101rjuna",3],"HSS F247":["Social Informatics",3],"HSS F248":["Introduction to Disability Studies",3],"HSS F249":["Politics in India",3],"HSS F250":["Comics and Visual Culture",3],"HSS F251":["Introduction to Discourse and Conversational Analysis",3],"HSS F252":["International Law",3],"HSS F253":["Upcycling Theory",null],"HSS F254":["Food Humanities",null],"HSS F266":["Study Project",3],"HSS F311":["Introduction to Videogame Studies",3],"HSS F313":["Introduction to Contemporary Arts",3],"HSS F314":["Maritime Studies & Blue Econ",null],"HSS F315":["Society, Business, and Politics",3],"HSS F316":["Popular Literature and Culture of South Asia",3],"HSS F317":["Introduction to Globalization",3],"HSS F318":["Introduction to Anthropology",3],"HSS F319":["Lighting for Theatre and Films",2],"HSS F322":["Social and Political Ecology",3],"HSS F323":["Organizational Psychology",3],"HSS F325":["Cinematic Adaptation",3],"HSS F326":["Humanities and Design",3],"HSS F327":["Contemporary Drama",3],"HSS F328":["Human Resource Development",3],"HSS F329":["Musicology - An - Introduction",3],"HSS F330":["Appreciation of Art",3],"HSS F331":["Sankara's Thoughts",3],"HSS F332":["Cinematic Art",3],"HSS F333":["Comparative Religion",3],"HSS F334":["Srimad Bhagavad Gita",3],"HSS F335":["Literary Criticism",3],"HSS F336":["Modern Fiction",3],"HSS F337":["English Literary Forms and Movements",3],"HSS F338":["Comparative Indian Literature",3],"HSS F339":["Theatre Art Acting and Production",3],"HSS F340":["Post Colonial Literatures",3],"HSS F341":["Performance Design",3],"HSS F342":["Advanced Communicative English",3],"HSS F343":["Professional Ethics",3],"HSS F344":["Heritage of India",3],"HSS F345":["Gandhian Thoughts",3],"HSS F346":["International Relations",3],"HSS F347":["Introduction to Carnatic Music",3],"HSS F348":["Introduction to Hindustani Music",3],"HSS F349":["Ecocriticism",3],"HSS F350":["Human Rights: History, Theory & Practice",3],"HSS F351":["Social and Political Ecology",3],"HSS F352":["Technology, Work and Society",3],"HSS F353":["Philosophy of Aesthetics",3],"HSS F354":["Introduction to Islamic Economy",3],"HSS F355":["Dictatorship, Democracy & Development",3],"HSS F356":["Social Movements and Protest Politics",3],"HSS F361":["Urban Policy and Governance",3],"HSS F362":["Local Governance and Participation",3],"HSS F363":["Disaster and Development",3],"HSS F364":["Political Economy of Gulf Cooperation Council States",3],"HSS F365":["Science of Sustainable Happiness",3],"HSS F368":["Asian Cinemas and Cultures",3],"HSS F369":["Caste and Gender in India",3],"HSS F371":["Cities-Life, Issues and Conflicts",3],"HSS F372":["Introduction to Social Psychology",3],"HSS F373":["Shakespeare and Popular Culture",3],"HSS F374":["Urban Modernity and the Renewal of Paris",3],"HSS F375":["Business and Politics in Colonial and Post Colonial India: a historical approach",3],"HSS F378":["Cinemas of India: From Past to Present",3],"HSS F383":["Intro To Museum Studies",null],"HSS F385":["Mental Health Literacy for Youth",3],"HSS F386":["Ocean Humanities",3],"HSS F388":["Gandhi in Literature",3],"HSS F391":["Acoustic Humanities",null],"HSS F399":["Introduction to American Literature",3],"INSTR F211":["Electrical Machines",4],"INSTR F212":["Electromagnetic Theo I",3],"INSTR F214":["Electronic Devices",3],"INSTR F215":["Digital Design",4],"INSTR F216":["Electronic Devices Simulation Laboratory",2],"INSTR F241":["Microprocessors and Interfacing",4],"INSTR F242":["Control Systems",3],"INSTR F243":["Signals & Systems",3],"INSTR F244":["Microelectronic Circuits",3],"INSTR F266":["Study Project",3],"INSTR F311":["Electronic Instrumentation & Instrumentation Technology",4],"INSTR F312":["Transducers and Measurement Systems",3],"INSTR F313":["Analog & Digit Vlsi Des",3],"INSTR F314":["FGPA Lab",3],"INSTR F341":["Analog Electronics",4],"INSTR F342":["Power Electronics",4],"INSTR F343":["Industrial Instrumentation & Control",3],"INSTR F366":["Lab Project",3],"INSTR F367":["Lab Project",3],"INSTR F411":["Opto-Electronic Instruments",3],"INSTR F412":["Analysis Instrumentation",3],"INSTR F413":["Advanced Process Control",3],"INSTR F414":["Telecommunication Switching Systems & Networks",3],"INSTR F415":["Digital Control",3],"INSTR F419":["Virtual Instrumentation",4],"INSTR F420":["Design of Instrumentation Systems",3],"INSTR F422":["Instrumentation for Petrochemical Industry",3],"INSTR F424":["Smart Grid For Sustain Energy",3],"INSTR F428":["Energy Storage Systems",3],"INSTR F429":["Smart Materials and Applications",4],"INSTR F430":["Green Communications and Networks",3],"INSTR F432":["Medical Instrumentation",3],"INSTR F438":["Electric Vehicles",3],"INSTR F473":["Wind Electrical System",3],"INSTR F491":["Special Projects",3],"INSTR G611":["Advanced Control Systems",5],"IS F211":["Data Structures and Algorithms",4],"IS F213":["Object Oriented Programming",4],"IS F214":["Logic in Computer Science",3],"IS F222":["Discrete Structures for Computer Science",3],"IS F241":["Digital Electronics and Microprocessors",4],"IS F242":["Computer Organization",4],"IS F243":["Database System and Application",4],"IS F266":["Study Project",3],"IS F301":["Principles of Programming",2],"IS F303":["Computer Networks",4],"IS F311":["Computer Graphics",3],"IS F322":["Software Testing",3],"IS F341":["Software Engineering",4],"IS F342":["Compiler Design",3],"IS F366":["Lab Project",3],"IS F367":["Lab Project",3],"IS F372":["Operating Systems",3],"IS F376":["Design Project",3],"IS F377":["Design Project",3],"IS F462":["Network Programming",3],"IS F491":["Special Project",3],"MAC F211":["Linear Algebra and Applications",3],"MAC F212":["Object Oriented Programming",4],"MAC F213":["Discrete Mathematics",3],"MAC F214":["Elementary Real Analysis",3],"MAC F241":["Numerical Analysis",3],"MAC F242":["Data Structures & Algorithms",3],"MAC F243":["Numerical Optimization",3],"MAC F244":["Stochastic Calcu & App To Fin",null],"MAC F245":["Scientific Computing Laboratory",1],"MAC F311":["Algebra I",3],"MAC F312":["Foundation of Data Science",3],"MAC F313":["Statistical Data Analysis",4],"MAC F314":["Mathematical Modelling",4],"MAC F341":["Design and Analysis of Algorithms",3],"MATH F101":["Multivariable Calculus",3],"MATH F102":["Linear Algebra and Complex Variables",3],"MATH F111":["Mathematics I",3],"MATH F112":["Mathematics II",3],"MATH F113":["Probability and Statistics",3],"MATH F114":["Gen Maths 2",3],"MATH F211":["Mathematics III",3],"MATH F212":["Optimization",3],"MATH F213":["Discrete Mathematics",3],"MATH F214":["Elementary Real Analysis",3],"MATH F215":["Algebra I",3],"MATH F221":["Mathematics III",3],"MATH F231":["Number Theory",3],"MATH F241":["Mathematical Methods",3],"MATH F242":["Operations Research",3],"MATH F243":["Graphs and Networks",3],"MATH F244":["Measure & Integration",3],"MATH F266":["Study Project",3],"MATH F311":["Introduction to Topology",3],"MATH F312":["Ordinary Differential Equations",3],"MATH F313":["Numerical Analysis",3],"MATH F314":["Algebra-Ii",null],"MATH F315":["Introduction to Statistical Inference",3],"MATH F316":["Matrix Theory and Linear Estimation",4],"MATH F317":["Sampling Theory",4],"MATH F341":["Introduction to Functional Analysis",3],"MATH F342":["Differential Geometry",3],"MATH F343":["Partial Differential Equations",3],"MATH F344":["Mathematical Fluid Dynamics",3],"MATH F353":["Statistical Inference and Applications",3],"MATH F354":["Complex Analysis",3],"MATH F366":["Lab Project",3],"MATH F367":["Lab Project",3],"MATH F376":["Design Project",3],"MATH F377":["Design Project",3],"MATH F378":["Advanced Probability Theory",3],"MATH F420":["Mathematical Modeling",4],"MATH F421":["Combinatorial Mathematics",3],"MATH F422":["Numerical Methodology for Partial Differential Equations",4],"MATH F423":["Introduction to Algebraic Topology",3],"MATH F424":["Applied Stochastic Process",4],"MATH F425":["Numerical Linear Algebra",4],"MATH F426":["Mathematical Theory of Finite Element Methods",4],"MATH F427":["Statistical Simulation and Data Analysis",4],"MATH F428":["Time Series Analysis and Forecasting",4],"MATH F431":["Distribution Theory",3],"MATH F432":["Applied Statistical Methods",3],"MATH F441":["Discrete Mathematical Structures",3],"MATH F444":["Numerical Solutions of Ordinary Differential Equations",3],"MATH F445":["Mathematical Fluid Dynamics",3],"MATH F456":["Cosmology",3],"MATH F471":["Nonlinear Optimization",3],"MATH F481":["Commutative Algebra",3],"MATH F491":["Special Projects",3],"MATH F492":["Wavelet Analysis and Applications",4],"MATH G515":["Topics In Differ.Equations",null],"MATH U101":["Multivariable Calculus",null],"MATH U110":["Essentl Precalculus & Calculus",null],"MATH U113":["Probability & Statistics",null],"MATH U428":["Time Series Analys & Forecast",null],"MATH U432":["Applied Statistical Methods",null],"ME F110":["Workshop Practice",2],"ME F112":["Workshop Practice",2],"ME F211":["Mechanics Of Solids",3],"ME F212":["Fluid Mechanics",3],"ME F213":["Material Science and Engineering",2],"ME F214":["Applied Thermodynamics",3],"ME F215":["Mechanical Engineering Laboratory",2],"ME F216":["Material Sci And Engineerin",3],"ME F217":["Applied Thermodynamics",4],"ME F218":["Advanced Mechanics of Solids",2],"ME F219":["Manufacturing Processes",4],"ME F220":["Heat Transfer",4],"ME F221":["Mechanisms and Machines",3],"ME F241":["Machine Design and Drawing",4],"ME F242":["IC Engines",2],"ME F243":["Production Techniques I",3],"ME F244":["Kinematics and Dynamics of Machinery",3],"ME F266":["Study Projects",3],"ME F311":["Heat Transfer",4],"ME F312":["Advanced Mechanics of Solids",3],"ME F313":["Production Techniques II",4],"ME F314":["Design Of Machine Elements",3],"ME F315":["Advanced Manufacturing Processes",3],"ME F316":["Manufacturing Management",2],"ME F317":["Engines, Motors, and Mobility",2],"ME F318":["Computer-Aided Design",3],"ME F319":["Vibrations and Control",3],"ME F320":["Engineering Optimization",3],"ME F321":["Data Mining in Mechanical Sciences",3],"ME F323":["Energy Storage Technologies",3],"ME F340":["Introduction to Sports Engineering",3],"ME F341":["Prime Movers & Fluid Machines",3],"ME F342":["Computer Aided Design",4],"ME F343":["Mechanical Vibrations",3],"ME F344":["Engineering Optimization",2],"ME F366":["Lab Project",3],"ME F367":["Lab Project",3],"ME F376":["Design Project",3],"ME F377":["Design Project",3],"ME F411":["Fluid Power Systems",4],"ME F412":["Production Planning and Control",3],"ME F413":["Nonlinear Vibrations",3],"ME F414":["Fuel Cell Science and Technology",3],"ME F415":["Gas Dynamics",3],"ME F416":["Reverse Engineering and Rapid Prototyping",3],"ME F417":["Advanced Metal Forming",3],"ME F418":["Rocket and Spacecraft Propulsion",3],"ME F419":["Total Product Integration Engg.",3],"ME F420":["Power Plant Engineering",3],"ME F423":["Microfluidics and Applications",4],"ME F424":["Energy Management",3],"ME F425":["Additive Manufacturing",3],"ME F426":["Industry 4.0 in Manufacturing",3],"ME F427":["Continuum Mechanics",4],"ME F428":["Smart Materials",4],"ME F429":["Micro-Nanoscale Heat Transport",4],"ME F432":["Computer Aided Manufacturing",3],"ME F433":["Solar Thermal Process Engineering",4],"ME F441":["Automotive Vehicles",3],"ME F443":["Quality Control, Assurance and Reliability",3],"ME F451":["Mechanical Equipment Design",3],"ME F452":["Composite Materials & Design",3],"ME F461":["Refrigeration and Air Conditioning",3],"ME F472":["Precision Engineering",3],"ME F481":["Project Appraisal",3],"ME F482":["Combustion",3],"ME F483":["Wind Energy",3],"ME F484":["Automotive Technology",3],"ME F485":["Numerical Techniques for Fluid Flow and Heat Transfer",3],"ME F491":["Special Projects",3],"ME G511":["Mechanism & Robotics",null],"ME G512":["Finite Element Methods",5],"ME G514":["Turbo Machinery",5],"ME G515":["Computational Fluid Dynamics",5],"ME G523":["Engineering Data Analytics",null],"ME G526":["Comp Musculoskeletal Biomech",null],"ME G532":["Machine Tool Engineering",null],"ME G535":["Adv Engineering Mathematics",null],"ME G611":["Computer Aided Analysis & Desn",null],"ME G615":["Cad & Additive Manufacturing",null],"ME G631":["Advanced Heat Transfer",null],"ME G641":["Theory Of Elast & Plast",null],"ME U423":["Microfluidics & Appli",null],"ME U428":["Smart Materials",null],"ME U443":["Qual Cont, Assur & Reliability",null],"MEL G528":["Digital Vlsi Design",null],"MEL G533":["Soc Test And Power Aware Testi",null],"MEL G623":["Advanced Vlsi Design",null],"MEL G625":["Adv Analog & Mix Sig Des",null],"MEL G627":["Vlsi Fabrication Technology",null],"MEL G631":["Phys & Model Of Microelect Dev",null],"MF F211":["Mechanics of Solids",3],"MF F212":["Fluid Mechanics",3],"MF F213":["Material Science and Engineering",2],"MF F214":["Applied Thermodynamics",3],"MF F215":["Mechanical Engineering Laboratory",2],"MF F216":["Materials Science & Engineering",3],"MF F217":["Machine Drawing",2],"MF F218":["Transport Phenomena in Manufacturing",4],"MF F219":["Operations Management",3],"MF F220":["Metrology and Quality Assurance",3],"MF F221":["Casting, Forming and Welding",3],"MF F222":["Casting, Forming and Welding",4],"MF F241":["Machine Design and Drawing",4],"MF F242":["Manufacturing Management",2],"MF F243":["Manufacturing Processes",3],"MF F244":["Kinematics and Dynamics of Machinery",3],"MF F266":["Study Project",3],"MF F311":["Mechatronics and Automation",3],"MF F312":["Tool and Fixture Design",3],"MF F313":["Metal Forming and Machining",3],"MF F314":["Design of Machine Elements",3],"MF F315":["Automation and Control",4],"MF F316":["Machining and Machine Tools",4],"MF F317":["Computer Aided Design and Manufacturing",3],"MF F318":["Non Traditional Manufacturing Processes",3],"MF F319":["Supply Chain Management ",3],"MF F320":["Engineering Optimization",3],"MF F321":["Procurement Management",3],"MF F341":["Design of Machine Tools",3],"MF F342":["Computer Aided Design",4],"MF F343":["Casting and Welding",4],"MF F344":["Engineering Optimization",2],"MF F366":["Lab Project",3],"MF F367":["Lab Project",3],"MF F376":["Design Project",3],"MF F377":["Design Project",3],"MF F411":["Fluid Power Systems",4],"MF F412":["Automotive Systems",3],"MF F413":["Mechanical Vibrations and Acoustics",3],"MF F414":["Manufacturing Excellence",3],"MF F415":["Noise Engineering",3],"MF F416":["Work System Design",3],"MF F418":["Lean Manufacturing",3],"MF F421":["Supply Chain Management",4],"MF F422":["Supply Chain Modelling and Empirical Analysis",4],"MF F442":["Advances in Materials Science",3],"MF F453":["Industrial Relations",3],"MF F463":["Maintenance and Safety",3],"MF F471":["Instrumentation and Control",3],"MF F472":["Precision Engineering",3],"MF F473":["Product Design and Development",3],"MF F474":["Product Design and Development Projects",3],"MF F485":["Sustainable Manufacturing",3],"MF F491":["Special Projects",3],"MGTS F211":["Principles of Management",3],"MGTS F311":["Marketing",3],"MGTS F313":["Product and Brand Management",3],"MGTS F315":["Managerial and Leadership Skills",3],"MGTS F351":["Organisational Behaviour",3],"MGTS F433":["Advertising and Sales Promotion",3],"MSE G511":["Mechantronics",5],"MSE G601":["Supply Chain Management",null],"MST F331":["Materials Characterisation",4],"MST F332":["Materials Processing",3],"MST F333":["Introduction to Biomaterials",3],"MST F334":["Materials for Catalytic Applications",3],"MST F335":["Coating and Thin Film Technology",3],"MST F336":["Glass Technology",3],"MST F337":["Materials for Energy Applications",3],"MST F338":["Metals and Alloys",3],"MST F339":["Polymer Materials",3],"PHA F211":["Pharmaceutical Analysis",3],"PHA F212":["Dispensing Pharmacy",3],"PHA F213":["MicroBiology",3],"PHA F214":["Anatomy, Physiology & Hygiene",3],"PHA F216":["Pharmaceutical Formulations I",3],"PHA F217":["Pharmaceutical Microbiology",3],"PHA F241":["Pharmaceutical Chemistry",3],"PHA F242":["Biological Chemistry",3],"PHA F243":["Industrial Pharmacy",3],"PHA F244":["Physical Pharmacy",3],"PHA F266":["Study Project",3],"PHA F311":["Pharmacology I",3],"PHA F312":["Medicinal Chemistry I",3],"PHA F313":["Instrumental Methods of Analysis",4],"PHA F314":["Pharmaceutical Formulations and Biopharmaceutics",3],"PHA F315":["Pharmaceutical Formulations II",3],"PHA F316":["Pharmaceutical Regulatory Science",3],"PHA F317":["Safety Pharmacology and Toxicology",3],"PHA F341":["Pharmacology II",3],"PHA F342":["Medicinal Chemistry II",3],"PHA F343":["Forensic Pharmacy",2],"PHA F344":["Natural Drugs",3],"PHA F366":["Lab Project",3],"PHA F367":["Lab Project",3],"PHA F376":["Design Project",3],"PHA F377":["Design Project",3],"PHA F413":["Pharmaceutical Management and Quality Control",3],"PHA F414":["Biopharmaceutics",3],"PHA F415":["Pathophysiology",3],"PHA F416":["Chemistry of Synthetic Drugs",3],"PHA F417":["Pharmacoeconomics",3],"PHA F418":["Biopharmaceutics and Pharmacokinetics",3],"PHA F419":["Herbal Drug Technology",3],"PHA F422":["Cosmetic Science",3],"PHA F432":["Hospital Pharmacy",3],"PHA F441":["Biochemical Engineering",3],"PHA F442":["Applied Pharmaceutical Chemistry",3],"PHA F461":["Phytochemistry",3],"PHA F491":["Special Projects",3],"PHA G546":["Pharmaceutical Biostatistics",3],"PHY F101":["Oscillations and Waves",3],"PHY F102":["Introduction to Oscillations and Waves",3],"PHY F110":["Physics Laboratory",1],"PHY F111":["Mechanical Oscillations and Waves",3],"PHY F112":["General Physics",3],"PHY F211":["Classical Mechanics",4],"PHY F212":["Electromagnetic Theory I",3],"PHY F213":["Optics",3],"PHY F214":["Electricity, Magnetism & Optics Laboratory",2],"PHY F215":["Intro To Astro & Astroph",null],"PHY F241":["Electromagnetic Theory II",4],"PHY F242":["Quantum Mechanics I",3],"PHY F243":["Mathematical Methods of Physics",3],"PHY F244":["Modern Physics Laboratory",2],"PHY F266":["Study Project",3],"PHY F311":["Quantum Mechanics II",3],"PHY F312":["Statistical Mechanics",3],"PHY F313":["Computational Physics",3],"PHY F315":["Theory of Relativity",3],"PHY F316":["Musical Acoustics",3],"PHY F317":["Introduction to Radio Astronomy",3],"PHY F318":["Atoms And Photons",null],"PHY F341":["Solid State Physics",3],"PHY F342":["Atomic & Molecular Physics",3],"PHY F343":["Nuclear & Particle Physics",3],"PHY F344":["Advanced Physics Laboratory",3],"PHY F345":["Quantum Mechanics for Engineers",3],"PHY F346":["Laser Science and Technology",3],"PHY F366":["Lab Project",3],"PHY F367":["Lab Project",3],"PHY F376":["Design Project",3],"PHY F377":["Design Project",3],"PHY F378":["Plasma Physics and its Applications",3],"PHY F379":["Thin Film Technology",3],"PHY F412":["Introduction To Quantum Field Theory",4],"PHY F413":["Particle Physics",4],"PHY F414":["Physics of Advanced Materials",4],"PHY F415":["General Theory of Relativity and Cosmology",4],"PHY F416":["Soft Condensed Matter Physics",4],"PHY F417":["Experimental Methods of Physics",4],"PHY F418":["Lasers and Applications",4],"PHY F419":["Advanced Solid State Physics",4],"PHY F420":["Quantum Optics",4],"PHY F421":["Advanced Quantum Mechanics",4],"PHY F422":["Group Theory and Applications",4],"PHY F423":["Special Topics in Statistical Mechanics",4],"PHY F424":["Advanced Electrodynamics",4],"PHY F425":["Advanced Mathematical Methods of Physics",4],"PHY F426":["Physics of Semiconductor Devices",4],"PHY F427":["Atmospheric Physics",3],"PHY F428":["Quantum Information Theory",3],"PHY F431":["Geometrical Methods in Physics",3],"PHY F432":["Classical Theory of Fields: A Symmetry Perspective",4],"PHY F433":["Topics in Nonlinear Optics",3],"PHY F434":["Foundations of Quantum Mechanics",3],"PHY F438":["Funda Of Quantum Field Theory",null],"PHY F491":["Special Projects",3],"PHY G512":["Advanced Quantum Field Theory",3],"PHY U101":["Classical & Quantum Waves",null],"PHY U102":["Intro To Classic & Quant Waves",null],"PHY U110":["Physics Laboratory",null],"PHY U438":["Fund Of Quantum Field Theory",null],"QT G511":["Math Found Of Quantum Theory",null],"QT G512":["Quantum Comp And Information",null],"QT G513":["Overvw Of Hardw For Quant Tech",null],"QT G514":["Quantum Comm And Networking",null],"QT G515":["Exp Tech For Quantum Tech",null],"QT G520":["Quant Comp App W Nisq Devices",null],"SNS F212":["Basic Electronics",3],"SNS F213":["Material Science of Solid State Devices",3],"SNS F214":["Funda Of Solid State Physics",null],"SNS F241":["Chemistry at Nanoscale",3],"SNS F242":["Electronic Devices",3],"SNS F243":["Materials & Nanoscale Characterization",3],"SNS F311":["Semiconductor Thin Film Technology",3],"SNS F312":["Molecular Simulations",3],"SNS F313":["Instrumental Methods of Analysis",3],"SNS F341":["Principles of Nanobiotechnology",3],"SNS F342":["Principles of Nanophotonics and Devices",3],"SNS F343":["Advanced Nanofabrication",3]};
+const GP = {'A':10,'A-':9,'B':8,'B-':7,'C':6,'C-':5,'D':4,'E':2};
+const GRADES = ['A','A-','B','B-','C','C-','D','E','NC','GD','W','CLR','I','RC','DR'];
+const GRADE_NOTE = {NC:'Not cleared (not in CGPA)',GD:'Good, non-graded',W:'Withdrawn',CLR:'Cleared',I:'Incomplete',RC:'Reg. cancelled',DR:'Discontinued'};
+const SEMS = [];
+for (let y = 1; y <= 5; y++) { SEMS.push(y + '-1', y + '-2', 'S' + y); }
+// semesters offered in menus: single degree = 4 years, dual (B in ID) = 5; summers only between years
+const visSems = () => SEMS.filter(k => { const y = +(k[0] === 'S' ? k.slice(1) : k[0]); return (k[0] === 'S' ? y < S.years : y <= S.years) || (S.sems[k] || []).length; });
+const semLabel = k => k[0] === 'S' ? 'Summer ' + k.slice(1) : k.replace('-', ' - ');
+const KEY = 'bits-cgpa-v1';
+
+let S = load();
+function blank(){ return {sems:{}, cur:'1-1', tab:'actual', sort:'default', stated:null, years:4}; }
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sems) return Object.assign(blank(), s); } catch(e){}
+  return blank();
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = v => v == null || isNaN(v) ? '—' : v.toFixed(2);
+const fmtCr = v => (Math.round(v * 10) / 10).toString();
+const normCode = c => String(c || '').toUpperCase().replace(/\s+/g, ' ').trim();
+
+/* ---------- maths ---------- */
+function eff(c, mode){ return mode === 'exp' ? (c.e || c.g || '') : (c.g || ''); }
+function semStats(sems, key, mode){
+  let cr = 0, pts = 0, reg = 0;
+  for (const c of sems[key] || []) {
+    reg += +c.cr || 0;
+    const g = eff(c, mode);
+    if (g in GP) { cr += +c.cr; pts += c.cr * GP[g]; }
+  }
+  return {cr, pts, reg, gpa: cr ? pts / cr : null};
+}
+// CGPA: if a course is repeated, only the latest graded attempt counts.
+function cumStats(sems, mode, uptoKey){
+  const latest = new Map();
+  for (const k of SEMS) {
+    for (const c of sems[k] || []) {
+      const g = eff(c, mode);
+      if (g in GP) latest.set(normCode(c.code) || c.id, c);
+    }
+    if (k === uptoKey) break;
+  }
+  let cr = 0, pts = 0;
+  for (const c of latest.values()) { const g = eff(c, mode); cr += +c.cr; pts += c.cr * GP[g]; }
+  return {cr, pts, gpa: cr ? pts / cr : null};
+}
+function usedSems(sems){ return SEMS.filter(k => (sems[k] || []).length); }
+
+/* ---------- rendering ---------- */
+const app = document.getElementById('app');
+const ICONS = {
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 9h3v10H5zM10.5 5h3v14h-3zM16 13h3v6h-3z"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>'
+};
+
+function render(){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  if (S.tab === 'compare') return renderCompare();
+  if (S.tab !== 'compare') S.tab = 'actual';
+  const mode = 'act';
+  const ss = semStats(S.sems, S.cur, mode), cs = cumStats(S.sems, mode);
+  const list = sortCourses((S.sems[S.cur] || []).slice());
+  const anyData = usedSems(S.sems).length > 0;
+  let h = `
+  <div class="top">
+    <select class="sem" id="semSel" aria-label="Semester">${visSems().map(k => {
+      const n = (S.sems[k] || []).length;
+      return `<option value="${k}" ${k === S.cur ? 'selected' : ''}>${semLabel(k)}${n ? ' (' + n + ')' : ''}</option>`;
+    }).join('')}</select>
+    <div class="grow"></div>
+    <button class="pill primary" id="impBtn">Import<span class="wide"> transcript</span></button>
+    <button class="icon-btn" id="chartBtn" title="SGPA / CGPA trend" aria-label="Trend chart">${ICONS.chart}</button>
+    <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings">${ICONS.gear}</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><span class="k">SGPA</span><span class="v">${fmt(ss.gpa)}</span></div>
+    <div class="stat"><span class="k">CGPA</span><span class="v">${fmt(cs.gpa)}</span></div>
+    <div class="stat sub"><span class="k">Credits</span><span class="v">${fmtCr(ss.cr)}${ss.reg !== ss.cr ? ' / ' + fmtCr(ss.reg) : ''}</span></div>
+    <div class="stat sub"><span class="k">Credits</span><span class="v">${fmtCr(cs.cr)}</span></div>
+  </div>
+  ${!anyData ? `<div class="import-banner"><p><b>Got your performance sheet?</b>Upload the PDF from ERP and every semester fills in by itself.</p><button class="btn primary" id="impBtn2">Upload</button></div>` : ''}
+  <div class="actions">
+    <button class="add" id="addBtn">Add Courses</button>
+    <select id="sortSel" aria-label="Sort">
+      ${[['default','Default order'],['cr-asc','Asc Credits'],['cr-desc','Desc Credits'],['code','Course code'],['grade','Grade']].map(([v,t]) => `<option value="${v}" ${S.sort === v ? 'selected' : ''}>${t}</option>`).join('')}
+    </select>
+  </div>
+  <div class="list">`;
+  if (!list.length) h += `<div class="empty">No courses in ${semLabel(S.cur)} yet.<br>Tap <b>Add Courses</b> or <b>Import transcript</b>.</div>`;
+  for (const c of list) {
+    const info = CAT[normCode(c.code)];
+    const g = c.g || '';
+    h += `<div class="course" data-id="${c.id}">
+      <div class="code">${esc(c.code || 'Course')}</div>
+      <div class="title" data-edit>${esc(c.title || (info && info[0]) || '')}</div>
+      <div class="meta">${c.tag ? `<span class="chip tag">${esc(c.tag)}</span>` : ''}${g && !(g in GP) ? `<span class="chip">${esc(GRADE_NOTE[g] || g)}</span>` : ''}</div>
+      <div class="cr" data-edit><b>${fmtCr(+c.cr || 0)}</b>units</div>
+      <div class="gsel">
+        <select data-grade class="${g in GP ? '' : 'ng'}" aria-label="Grade for ${esc(c.code)}">
+          <option value="">Grade</option>
+          ${GRADES.map(x => `<option ${x === g ? 'selected' : ''}>${x}</option>`).join('')}
+        </select>
+        <button class="del" data-del>Remove</button>
+      </div>
+    </div>`;
+  }
+  h += '</div>';
+  app.innerHTML = h;
+  bindMain(mode);
+}
+function sortCourses(l){
+  const rank = c => { const g = c.g; return g in GP ? -GP[g] : 1; };
+  if (S.sort === 'cr-asc') l.sort((a, b) => a.cr - b.cr);
+  if (S.sort === 'cr-desc') l.sort((a, b) => b.cr - a.cr);
+  if (S.sort === 'code') l.sort((a, b) => (a.code || '').localeCompare(b.code || ''));
+  if (S.sort === 'grade') l.sort((a, b) => rank(a) - rank(b));
+  return l;
+}
+function bindMain(mode){
+  const $ = id => document.getElementById(id);
+  $('semSel').onchange = e => { S.cur = e.target.value; save(); render(); };
+  $('sortSel').onchange = e => { S.sort = e.target.value; save(); render(); };
+  $('impBtn').onclick = openImport; if ($('impBtn2')) $('impBtn2').onclick = openImport;
+  $('addBtn').onclick = () => openCourse();
+  $('chartBtn').onclick = openChart;
+  $('setBtn').onclick = openSettings;
+  app.querySelectorAll('.course').forEach(el => {
+    const c = (S.sems[S.cur] || []).find(x => x.id === el.dataset.id);
+    el.querySelector('[data-grade]').onchange = e => {
+      c.g = e.target.value;
+      save(); render();
+    };
+    el.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => openCourse(c));
+    const d = el.querySelector('[data-del]');
+    if (d) d.onclick = () => {
+      S.sems[S.cur] = S.sems[S.cur].filter(x => x !== c); save(); render();
+      toast(`Removed ${c.code}`, 'Undo', () => { (S.sems[S.cur] ||= []).push(c); save(); render(); });
+    };
+  });
+}
+
+/* ---------- compare ---------- */
+function renderCompare(){
+  const used = usedSems(S.sems);
+  const ca = cumStats(S.sems, 'act');
+  let pending = 0;
+  for (const k of used) for (const c of S.sems[k]) if (!c.g) pending += +c.cr || 0;
+  let h = `<div class="top"><h2 style="margin:4px 0;font-size:20px;flex:1">Compare</h2>
+    <button class="icon-btn" id="chartBtn" aria-label="Trend chart">${ICONS.chart}</button></div>
+  <div class="stats">
+    <div class="stat"><span class="k">CGPA</span><span class="v">${fmt(ca.gpa)}</span></div>
+    <div class="stat"><span class="k">Units</span><span class="v">${fmtCr(ca.cr)}</span></div>
+  </div>
+  <p class="small" style="margin:0 0 10px">Each semester against the last: its SGPA, your CGPA after it, and how much it moved your CGPA.</p>`;
+  if (!used.length) h += `<div class="empty">Nothing to compare yet. Add courses or import a transcript first.</div>`;
+  else {
+    h += `<table class="cmp"><thead><tr><th>Semester</th><th>Units</th><th>SGPA</th><th>CGPA</th><th>Change</th></tr></thead><tbody>`;
+    let prev = null;
+    for (const k of used) {
+      const a = semStats(S.sems, k, 'act'), cA = cumStats(S.sems, 'act', k);
+      const d = prev != null && cA.gpa != null && a.gpa != null ? cA.gpa - prev : null;
+      h += `<tr><td>${semLabel(k)}</td><td>${fmtCr(a.cr)}</td><td>${fmt(a.gpa)}</td><td>${fmt(cA.gpa)}</td>
+        <td class="delta ${d == null || Math.abs(d) < 0.005 ? '' : d > 0 ? 'up' : 'down'}">${d == null ? '—' : (d >= 0 ? '+' : '') + d.toFixed(2)}</td></tr>`;
+      if (cA.gpa != null) prev = cA.gpa;
+    }
+    h += '</tbody></table>';
+  }
+  h += `<div class="card"><h3>What SGPA do I need?</h3>
+    <div class="row">
+      <div class="field"><label for="tgt">Target CGPA</label><input id="tgt" type="number" step="0.01" min="0" max="10" value="${S.target ?? ''}" placeholder="e.g. 9.00"></div>
+      <div class="field"><label for="upc">Upcoming graded units</label><input id="upc" type="number" step="0.5" min="0" value="${S.upcoming ?? (pending || 20)}"></div>
+    </div>
+    <div class="result" id="tgtRes"></div>
+    <p class="small">Uses your actual CGPA (${fmt(ca.gpa)} over ${fmtCr(ca.cr)} units). ${pending ? `You have ${fmtCr(pending)} ungraded units on record.` : ''}</p>
+  </div>`;
+  app.innerHTML = h;
+  document.getElementById('chartBtn').onclick = openChart;
+  const calc = () => {
+    const t = parseFloat(document.getElementById('tgt').value), u = parseFloat(document.getElementById('upc').value);
+    S.target = isNaN(t) ? null : t; S.upcoming = isNaN(u) ? null : u; save();
+    const out = document.getElementById('tgtRes');
+    if (isNaN(t) || isNaN(u) || u <= 0) { out.innerHTML = ''; return; }
+    const need = (t * (ca.cr + u) - ca.pts) / u;
+    if (need > 10) out.innerHTML = `Not reachable in ${fmtCr(u)} units: you would need an SGPA of <b>${need.toFixed(2)}</b>.`;
+    else if (need <= 0) out.innerHTML = `You're already there. Any grades keep you at or above ${t.toFixed(2)}.`;
+    else out.innerHTML = `You need an SGPA of <b>${need.toFixed(2)}</b> over the next ${fmtCr(u)} units.`;
+  };
+  document.getElementById('tgt').oninput = calc; document.getElementById('upc').oninput = calc; calc();
+}
+
+/* ---------- dialogs ---------- */
+const scrim = document.getElementById('scrim'), dlg = document.getElementById('dlg');
+function openDlg(html){ dlg.innerHTML = html; scrim.classList.add('open'); }
+function closeDlg(){ scrim.classList.remove('open'); dlg.innerHTML = ''; }
+scrim.addEventListener('mousedown', e => { if (e.target === scrim) closeDlg(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && scrim.classList.contains('open')) closeDlg(); });
+
+let toastT;
+function toast(msg, actLabel, act){
+  const t = document.getElementById('toast');
+  t.innerHTML = esc(msg) + (actLabel ? ` <button style="margin-left:10px;border:0;background:none;color:#d0bcff;font-weight:600;cursor:pointer;pointer-events:auto">${esc(actLabel)}</button>` : '');
+  t.style.pointerEvents = actLabel ? 'auto' : 'none';
+  if (actLabel) t.querySelector('button').onclick = () => { act(); t.classList.remove('show'); };
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function searchCat(q){
+  q = q.trim().toUpperCase(); if (q.length < 2) return [];
+  const qs = q.replace(/\s+/g, ' ');
+  const out = [];
+  for (const code in CAT) {
+    const t = (CAT[code][0] || '').toUpperCase();
+    let score = -1;
+    if (code.startsWith(qs)) score = 3;
+    else if (code.replace(' ', '').startsWith(qs.replace(/ /g, ''))) score = 2;
+    else if (t.includes(qs)) score = 1;
+    if (score >= 0) out.push([score, code]);
+  }
+  out.sort((a, b) => b[0] - a[0] || a[1].localeCompare(b[1]));
+  return out.slice(0, 10).map(x => x[1]);
+}
+
+function openCourse(c){
+  const editing = !!c;
+  c = c || {code:'', title:'', cr:'', g:'', tag:''};
+  openDlg(`<h2>${editing ? 'Edit course' : 'Add course to ' + semLabel(S.cur)}</h2>
+    <div class="field"><label for="fCode">Course (search by code or name)</label>
+      <input id="fCode" autocomplete="off" value="${esc(c.code)}" placeholder="e.g. CS F211 or Data Structures">
+      <div class="sugg" id="sugg"></div></div>
+    <div class="field" style="margin-top:10px"><label for="fTitle">Title</label><input id="fTitle" value="${esc(c.title)}"></div>
+    <div class="row" style="margin-top:10px">
+      <div class="field"><label for="fCr">Units</label><input id="fCr" type="number" min="0" step="0.5" value="${esc(c.cr)}"></div>
+      <div class="field"><label for="fG">Grade</label><select id="fG"><option value="">Not graded yet</option>${GRADES.map(x => `<option ${x === c.g ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      ${editing ? `<div class="field"><label for="fSem">Semester</label><select id="fSem">${visSems().map(k => `<option value="${k}" ${k === S.cur ? 'selected' : ''}>${semLabel(k)}</option>`).join('')}</select></div>` : ''}
+    </div>
+    <div class="status" id="fStat"></div>
+    <div class="btns">${editing ? '<button class="btn danger" id="fDel">Delete</button><div style="flex:1"></div>' : ''}
+      <button class="btn text" id="fCancel">Cancel</button>
+      ${editing ? '' : '<button class="btn" id="fMore">Add &amp; next</button>'}
+      <button class="btn primary" id="fOk">${editing ? 'Save' : 'Add'}</button></div>`);
+  const $ = id => document.getElementById(id);
+  const code = $('fCode'), sugg = $('sugg');
+  let act = -1, items = [];
+  const pick = k => {
+    const info = CAT[k];
+    code.value = k; $('fTitle').value = info[0] || ''; if (info[1] != null) $('fCr').value = info[1];
+    sugg.classList.remove('show'); $('fCr').focus();
+  };
+  const show = () => {
+    items = searchCat(code.value); act = -1;
+    sugg.innerHTML = items.map((k, i) => `<div data-k="${k}"><b>${k}</b><small>${esc(CAT[k][0] || '')}${CAT[k][1] != null ? ' · ' + CAT[k][1] + 'u' : ''}</small></div>`).join('');
+    sugg.classList.toggle('show', items.length > 0);
+    sugg.querySelectorAll('div').forEach(d => d.onmousedown = e => { e.preventDefault(); pick(d.dataset.k); });
+  };
+  code.oninput = show;
+  code.onkeydown = e => {
+    if (!sugg.classList.contains('show')) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); act = (act + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      sugg.querySelectorAll('div').forEach((d, i) => d.classList.toggle('act', i === act));
+    } else if (e.key === 'Enter' && act >= 0) { e.preventDefault(); pick(items[act]); }
+  };
+  code.onblur = () => setTimeout(() => sugg.classList.remove('show'), 120);
+  const commit = () => {
+    const cr = parseFloat($('fCr').value);
+    const k = normCode(code.value);
+    if (!k) { $('fStat').textContent = 'Enter a course code or name.'; return false; }
+    if (isNaN(cr) || cr < 0) { $('fStat').textContent = 'Enter the number of units.'; return false; }
+    const data = {code: k, title: $('fTitle').value.trim(), cr, g: $('fG').value};
+    if (editing) {
+      Object.assign(c, data);
+      const to = $('fSem').value;
+      if (to !== S.cur) { S.sems[S.cur] = S.sems[S.cur].filter(x => x !== c); (S.sems[to] ||= []).push(c); }
+    } else (S.sems[S.cur] ||= []).push({id: uid(), e: '', tag: '', ...data});
+    save(); render(); return true;
+  };
+  $('fOk').onclick = () => { if (commit()) closeDlg(); };
+  $('fCancel').onclick = closeDlg;
+  if ($('fMore')) $('fMore').onclick = () => { if (commit()) { toast('Added ' + normCode(code.value)); openCourse(); } };
+  if ($('fDel')) $('fDel').onclick = () => { S.sems[S.cur] = S.sems[S.cur].filter(x => x !== c); save(); closeDlg(); render(); };
+  setTimeout(() => code.focus(), 30);
+}
+
+function openChart(){
+  // trend skips summer terms and Practice School II semesters (they distort the line); CGPA points still include them
+  const PS2 = /^BITS F41[23]$/;
+  const used = usedSems(S.sems).filter(k => k[0] !== 'S' && !S.sems[k].some(c => PS2.test(normCode(c.code))))
+    .filter(k => semStats(S.sems, k, 'act').gpa != null);
+  if (!used.length) { toast('Add some graded courses first.'); return; }
+  const W = 520, H = 260, L = 34, R = 12, T = 14, B = 34;
+  const series = [
+    {name:'SGPA', color:'#7c5cd6', pts: used.map(k => semStats(S.sems, k, 'act').gpa)},
+    {name:'CGPA', color:'#1e9a6a', pts: used.map(k => cumStats(S.sems, 'act', k).gpa)}
+  ];
+  const all = series.flatMap(s => s.pts).filter(v => v != null);
+  let lo = Math.max(0, Math.floor(Math.min(...all) - 0.5)), hi = Math.min(10, Math.ceil(Math.max(...all) + 0.2));
+  if (hi - lo < 1) lo = hi - 1;
+  const x = i => used.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (used.length - 1);
+  const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="SGPA and CGPA by semester">`;
+  for (let v = lo; v <= hi + 1e-9; v += (hi - lo > 4 ? 1 : 0.5)) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${L - 6}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">${v}</text>`;
+  used.forEach((k, i) => svg += `<text x="${x(i)}" y="${H - 12}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7">${k[0] === 'S' ? 'ST' + k.slice(1) : k}</text>`);
+  for (const s of series) {
+    const p = s.pts.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean);
+    if (!p.length) continue;
+    svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} points="${p.map(q => q.join(',')).join(' ')}"/>`;
+    s.pts.forEach((v, i) => { if (v != null) svg += `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${s.color}"><title>${s.name} ${semLabel(used[i])}: ${v.toFixed(2)}</title></circle>`; });
+  }
+  svg += '</svg>';
+  openDlg(`<h2>Your trend</h2>${svg}<p class="small" style="text-align:center;margin:4px 0 0">Summer terms and PS-II semesters are left out of the chart.</p><div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>
+    <div class="btns"><button class="btn primary" onclick="closeDlg()">Close</button></div>`);
+}
+
+function openSettings(){
+  openDlg(`<h2>Settings &amp; data</h2>
+    <p class="small">Your data stays in this browser. Copy it out to back it up or move it to another device.</p>
+    <div class="field" style="margin-bottom:12px"><label for="yrs">Programme</label><select id="yrs">
+      <option value="4" ${S.years == 4 ? 'selected' : ''}>Single degree · 4 years</option>
+      <option value="5" ${S.years == 5 ? 'selected' : ''}>Dual degree · 5 years</option></select></div>
+    <div class="field"><label for="jsonBox">Backup (JSON)</label><textarea id="jsonBox" class="paste" spellcheck="false">${esc(JSON.stringify({sems:S.sems}))}</textarea></div>
+    <div class="btns" style="justify-content:flex-start">
+      <button class="btn" id="cpy">Copy backup</button>
+      <button class="btn" id="rst">Restore from box</button>
+      <button class="btn danger" id="wipe">Delete all data</button>
+    </div>
+    <div class="status" id="sStat"></div>
+    <div class="btns"><button class="btn primary" onclick="closeDlg()">Done</button></div>`);
+  const $ = id => document.getElementById(id);
+  $('cpy').onclick = async () => { try { await navigator.clipboard.writeText($('jsonBox').value); $('sStat').textContent = 'Copied.'; } catch(e) { $('jsonBox').select(); $('sStat').textContent = 'Select the text and copy it.'; } };
+  $('rst').onclick = () => {
+    try { const d = JSON.parse($('jsonBox').value); if (!d.sems) throw 0; S.sems = d.sems; save(); render(); $('sStat').textContent = 'Restored.'; }
+    catch(e) { $('sStat').textContent = 'That is not a valid backup.'; $('sStat').className = 'status err'; }
+  };
+  $('yrs').onchange = e => { S.years = +e.target.value; if (!visSems().includes(S.cur)) S.cur = '1-1'; save(); render(); $('sStat').textContent = 'Programme length saved.'; };
+  let armed = false;
+  $('wipe').onclick = () => {
+    if (!armed) { armed = true; $('wipe').textContent = 'Tap again to delete everything'; return; }
+    const keep = S.sems; S.sems = {}; S.stated = null; save(); closeDlg(); render();
+    toast('All courses deleted', 'Undo', () => { S.sems = keep; save(); render(); });
+  };
+}
+
+/* ---------- transcript import ---------- */
+function openImport(){
+  openDlg(`<h2>Import transcript</h2>
+    <div class="drop" id="drop" tabindex="0"><b>Drop your Performance Sheet PDF here</b><br>or click to choose a file<br><span class="small">Read in your browser. The file is never uploaded anywhere.</span></div>
+    <div class="status" id="iStat"></div>
+    <div class="preview" id="prev"></div>
+    <div class="btns"><button class="btn text" id="iCancel">Cancel</button>
+      <button class="btn" id="iMerge" disabled>Merge</button>
+      <button class="btn primary" id="iApply" disabled>Replace my data</button></div>`);
+  const $ = id => document.getElementById(id);
+  const drop = $('drop'), fileIn = document.getElementById('fileIn');
+  drop.onclick = () => { fileIn.value = ''; fileIn.click(); };
+  drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drop.click(); } };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); };
+  fileIn.onchange = () => { if (fileIn.files[0]) handleFile(fileIn.files[0]); };
+  $('iCancel').onclick = closeDlg;
+}
+function setStat(msg, err){ const s = document.getElementById('iStat'); if (s) { s.textContent = msg; s.className = 'status' + (err ? ' err' : ''); } }
+
+async function handleFile(f){
+  try {
+    if (!(/\.pdf$/i.test(f.name) || f.type === 'application/pdf')) { setStat('Please choose the Performance Sheet PDF.', true); return; }
+    setStat('Reading ' + f.name + '…');
+    showPreview(await parsePdf(await f.arrayBuffer()));
+  } catch (e) {
+    console.error(e);
+    setStat('Could not read that file: ' + (e.message || e) + '.', true);
+  }
+}
+
+let pdfjsP;
+function loadPdfJs(){
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return pdfjsP ||= new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => { const p = window.pdfjsLib; p.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(p); };
+    s.onerror = () => { pdfjsP = null; rej(new Error('PDF reader failed to load (are you offline?)')); };
+    document.head.appendChild(s);
+  });
+}
+
+const CODE_FULL = /^[A-Z]{2,5}\s+[FGU]\d{3}[A-Z]?\b/, DEPT = /^[A-Z]{2,5}$/, NUM = /^[FGU]\d{3}[A-Z]?$/;
+async function parsePdf(buf){
+  const pdfjs = await loadPdfJs();
+  const doc = await pdfjs.getDocument({data: new Uint8Array(buf)}).promise;
+  const lines = []; let fullText = '';
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    const items = tc.items.filter(i => i.str && i.str.trim()).map(i => ({x: i.transform[4], y: i.transform[5], s: i.str}));
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    // group into visual rows
+    const rows = [];
+    for (const it of items) {
+      const r = rows.find(r => Math.abs(r.y - it.y) <= 2.5);
+      if (r) r.t.push(it); else rows.push({y: it.y, t: [it]});
+    }
+    rows.sort((a, b) => b.y - a.y);
+    rows.forEach(r => r.t.sort((a, b) => a.x - b.x));
+    // find the x where the right-hand table starts: rows holding two course codes side by side
+    let boundary = Infinity;
+    for (const r of rows) {
+      const xs = codeXs(r.t);
+      if (xs.length >= 2) boundary = Math.min(boundary, xs[1] - 3);
+    }
+    for (const r of rows) {
+      const join = ts => ts.map(t => t.s).join(' ').replace(/\s+/g, ' ').trim();
+      fullText += join(r.t) + '\n';
+      if (boundary === Infinity) { lines.push({s: join(r.t), half: null}); continue; }
+      const L = join(r.t.filter(t => t.x < boundary)), R = join(r.t.filter(t => t.x >= boundary));
+      if (L) lines.push({s: L, half: 'L'});
+      if (R) lines.push({s: R, half: 'R'});
+    }
+  }
+  if (!/[A-Z]{2,5}\s+[FGU]\d{3}/.test(fullText)) throw new Error('no course codes found in this PDF (is it a scanned image?)');
+  return parseLines(lines, fullText);
+}
+function codeXs(ts){
+  const xs = [];
+  for (let i = 0; i < ts.length; i++) {
+    const s = ts[i].s.trim();
+    if (CODE_FULL.test(s)) xs.push(ts[i].x);
+    else if (DEPT.test(s) && ts[i + 1] && NUM.test(ts[i + 1].s.trim())) xs.push(ts[i].x);
+  }
+  return xs;
+}
+
+const HDR_G = /(FIRST|SECOND)\s+SEMESTER\s+(\d{4})\s*-\s*(\d{2,4})|SUMMER\s+TERM\s+(\d{4})\s*-\s*(\d{2,4})/gi;
+const COURSE_G = /([A-Z]{2,5})\s+([FGU]\d{3}[A-Z]?)\s+(.+?)\s+(\d{1,2}(?:\.\d{1,2})?)(?:\s+(A-|A|B-|B|C-|C|D|E|NC|GD|CLR|W|I|RC|DR))?(?:\s+(HEL|DEL|EL))?(?=\s+[A-Z]{2,5}\s+[FGU]\d{3}[A-Z]?\s|\s*$)/g;
+
+function parseLines(lines, fullText){
+  const cur = {L: null, R: null, any: null}; let twoCol = false, withdrawn = 0;
+  const rows = [];
+  for (const {s, half} of lines) {
+    if (/Pending\s+Courses/i.test(s)) break;
+    const hs = [...s.matchAll(HDR_G)].map(m => m[1] ? {kind: m[1].toUpperCase(), y: +m[2]} : {kind: 'SUMMER', y: +m[4]});
+    if (hs.length) {
+      if (half) cur[half] = hs[0];
+      else if (hs.length >= 2) { cur.L = hs[0]; cur.R = hs[1]; twoCol = true; }
+      else { cur.L = hs[0]; cur.R = null; twoCol = false; }
+      cur.any = hs[hs.length - 1];
+      continue;
+    }
+    const cs = [...s.matchAll(COURSE_G)];
+    cs.forEach((m, i) => {
+      const term = (half ? cur[half] : (twoCol && i === 1 ? cur.R : cur.L)) || cur.any;
+      if (m[5] === 'W') { withdrawn++; return; }  // withdrawn courses are left out
+      rows.push({term, code: m[1] + ' ' + m[2], title: m[3].trim(), cr: parseFloat(m[4]), g: m[5] || '', tag: m[6] || ''});
+    });
+  }
+  // academic years → semester slots (first year seen = year 1)
+  const years = rows.filter(r => r.term).map(r => r.term.y);
+  // Student ID like 2023AAPS0000G: first 4 digits = batch year; a B in the programme part (e.g. 2021B3A7…) = dual degree
+  const idm = /Student\s*ID\s*:?\s*(\d{4})([A-Z0-9]{4})\d{4}[A-Z]/i.exec(fullText || '');
+  const batch = idm ? +idm[1] : null, prog = idm ? idm[2].toUpperCase() : null;
+  const yearsLen = prog ? (prog.includes('B') ? 5 : 4) : null;
+  const y0 = batch && (!years.length || batch <= Math.min(...years)) ? batch : (years.length ? Math.min(...years) : 0);
+  const sems = {}; let unplaced = 0;
+  for (const r of rows) {
+    let key = '1-1';
+    if (r.term) {
+      const yr = Math.min(5, Math.max(1, r.term.y - y0 + 1));
+      key = r.term.kind === 'FIRST' ? yr + '-1' : r.term.kind === 'SECOND' ? yr + '-2' : 'S' + yr;
+    } else unplaced++;
+    (sems[key] ||= []).push({id: uid(), code: r.code, title: titleCase(r.title), cr: r.cr, g: r.g, e: '', tag: r.tag});
+  }
+  const m = /CGPA\s*:?\s*(\d{1,2}\.\d{1,3})/i.exec(fullText || '');
+  return {sems, count: rows.length, unplaced, stated: m ? parseFloat(m[1]) : null, withdrawn, years: yearsLen, batch, prog};
+}
+function titleCase(t){
+  return t.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase())
+    .replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix)\b/g, s => s.toUpperCase())
+    .replace(/\b(And|Of|In|To|For|The|&)\b/g, (s, w, i) => i ? s.toLowerCase() : s);
+}
+
+let parsed = null;
+function showPreview(res){
+  parsed = res;
+  const prev = document.getElementById('prev'); if (!prev) return;
+  if (!res.count) { prev.innerHTML = ''; setStat('No courses found. Check that this is the Performance Sheet PDF from ERP.', true); return; }
+  setStat('');
+  const keys = usedSems(res.sems);
+  const cg = cumStats(res.sems, 'act');
+  const pending = keys.reduce((a, k) => a + res.sems[k].filter(c => !c.g).length, 0);
+  let h = `<div class="sum">Found <b>${res.count}</b> courses across <b>${keys.length}</b> terms${pending ? `, ${pending} not graded yet` : ''}${res.withdrawn ? `; left out ${res.withdrawn} withdrawn (W)` : ''}.<br>${res.years ? `Batch ${res.batch} · ${esc(res.prog)} · <b>${res.years === 5 ? 'dual degree, 5 years' : 'single degree, 4 years'}</b> (from your ID)<br>` : ''}
+    Calculated CGPA: <b>${fmt(cg.gpa)}</b>`;
+  if (res.stated != null && cg.gpa != null) {
+    const ok = Math.abs(res.stated - cg.gpa) < 0.006;
+    h += ` · Transcript says <b>${res.stated.toFixed(2)}</b> <span class="${ok ? 'ok' : 'bad'}">${ok ? '✓ matches' : '— check the courses below'}</span>`;
+  }
+  if (res.unplaced) h += `<br><span class="bad">${res.unplaced} course(s) had no semester heading and went into 1 - 1.</span>`;
+  h += '</div>';
+  for (const k of keys) {
+    const st = semStats(res.sems, k, 'act');
+    h += `<details><summary>${semLabel(k)}<span>${res.sems[k].length} courses · SGPA ${fmt(st.gpa)}</span></summary><table>${
+      res.sems[k].map(c => `<tr><td>${esc(c.code)}</td><td>${esc(c.title)}</td><td class="r">${fmtCr(c.cr)}</td><td class="r"><b>${esc(c.g || '–')}</b></td><td>${esc(c.tag)}</td></tr>`).join('')}</table></details>`;
+  }
+  prev.innerHTML = h;
+  const ap = document.getElementById('iApply'), mg = document.getElementById('iMerge');
+  ap.disabled = mg.disabled = false;
+  ap.onclick = () => applyImport(false); mg.onclick = () => applyImport(true);
+}
+function applyImport(merge){
+  if (!parsed) return;
+  const before = JSON.parse(JSON.stringify(S.sems));
+  if (!merge) S.sems = {};
+  for (const k in parsed.sems) {
+    const arr = S.sems[k] ||= [];
+    for (const c of parsed.sems[k]) {
+      const i = arr.findIndex(x => normCode(x.code) === c.code);
+      if (i >= 0) arr[i] = {...c, e: arr[i].e || ''}; else arr.push(c);
+    }
+  }
+  const keys = usedSems(S.sems);
+  // jump to the latest term that has courses
+  if (parsed.years) S.years = parsed.years;
+  S.cur = keys[keys.length - 1] || '1-1'; S.tab = 'actual'; S.stated = parsed.stated;
+  save(); closeDlg(); render();
+  toast(`Imported ${parsed.count} courses`, 'Undo', () => { S.sems = before; save(); render(); });
+}
+
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; save(); render(); });
+render();
+</script>
+</body>
+</html>
