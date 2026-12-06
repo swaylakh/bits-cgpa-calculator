@@ -345,9 +345,10 @@ function renderCompare(){
     const psNote = ps ? ', with PS-II counted as an A' : '';
     // the lowest letter grade you'd need to average
     const avg = Object.keys(GP).filter(g => GP[g] >= need - 1e-9).pop();
-    if (need > 10) out.innerHTML = `Not reachable in ${fmtCr(u)} units${psNote}: you would need an SGPA of <b>${need.toFixed(2)}</b>.`;
+    const best = (ca.pts + 10 * (u + ps)) / (ca.cr + u + ps);
+    if (need > 10) out.innerHTML = `<b>Not possible</b> in ${fmtCr(u)} units${psNote}.<br><span class="small">Even straight A's only get you to ${best.toFixed(2)}.</span>`;
     else if (need <= 0) out.innerHTML = `You're already there${psNote}. Any grades keep you at or above ${t.toFixed(2)}.`;
-    else out.innerHTML = `You need an SGPA of <b>${need.toFixed(2)}</b> over the next ${fmtCr(u)} units${psNote}.<br><span class="small">That's about ${avg === 'A' ? 'straight A' : (avg[0] === 'A' ? 'an ' : 'a ') + avg + ' average or better'}. Tip: pick grades for your ungraded courses on the Actual tab to try it out.</span>`;
+    else out.innerHTML = `You need an SGPA of <b>${need.toFixed(2)}</b> over the next ${fmtCr(u)} units${psNote}.<br><span class="small">That's about ${avg === 'A' ? 'straight A' : (avg[0] === 'A' ? 'an ' : 'a ') + avg + ' average or better'}.</span>`;
   };
   document.getElementById('tgt').oninput = calc; document.getElementById('upc').oninput = calc;
   if (document.getElementById('ps2')) document.getElementById('ps2').onchange = calc;
