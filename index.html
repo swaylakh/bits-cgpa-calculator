@@ -289,8 +289,13 @@ function bindMain(mode){
 function renderCompare(){
   const used = usedSems(S.sems);
   const ca = cumStats(S.sems, 'act');
-  let pending = 0;
-  for (const k of used) for (const c of S.sems[k]) if (!c.g) pending += +c.cr || 0;
+  // Practice School II: 20 units that practically everyone gets an A in
+  const PS2 = /^BITS F41[23]$/;
+  let pending = 0, psDone = false;
+  for (const k of used) for (const c of S.sems[k]) {
+    if (PS2.test(normCode(c.code))) { if (c.g in GP) psDone = true; continue; }
+    if (!c.g) pending += +c.cr || 0;
+  }
   let h = `<div class="top"><h2 style="margin:4px 0;font-size:20px;flex:1">Compare</h2>
     <button class="icon-btn" id="chartBtn" aria-label="Trend chart">${ICONS.chart}</button></div>
   <div class="stats">
@@ -316,6 +321,9 @@ function renderCompare(){
       <div class="field"><label for="tgt">Target CGPA</label><input id="tgt" type="number" step="0.01" min="0" max="10" value="${S.target ?? ''}" placeholder="e.g. 9.00"></div>
       <div class="field"><label for="upc">Upcoming graded units</label><input id="upc" type="number" step="0.5" min="0" value="${S.upcoming ?? (pending || 20)}"></div>
     </div>
+    ${psDone ? '' : `<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13.5px;cursor:pointer">
+      <input type="checkbox" id="ps2" ${S.ps2 !== false ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--primary)">
+      Also count Practice School II as an A (20 units)</label>`}
     <div class="result" id="tgtRes"></div>
     <p class="small">Uses your actual CGPA (${fmt(ca.gpa)} over ${fmtCr(ca.cr)} units). ${pending ? `You have ${fmtCr(pending)} ungraded units on record.` : ''}</p>
   </div>`;
@@ -325,13 +333,22 @@ function renderCompare(){
     const t = parseFloat(document.getElementById('tgt').value), u = parseFloat(document.getElementById('upc').value);
     S.target = isNaN(t) ? null : t; S.upcoming = isNaN(u) ? null : u; save();
     const out = document.getElementById('tgtRes');
-    if (isNaN(t) || isNaN(u) || u <= 0) { out.innerHTML = ''; return; }
-    const need = (t * (ca.cr + u) - ca.pts) / u;
-    if (need > 10) out.innerHTML = `Not reachable in ${fmtCr(u)} units: you would need an SGPA of <b>${need.toFixed(2)}</b>.`;
-    else if (need <= 0) out.innerHTML = `You're already there. Any grades keep you at or above ${t.toFixed(2)}.`;
-    else out.innerHTML = `You need an SGPA of <b>${need.toFixed(2)}</b> over the next ${fmtCr(u)} units.`;
+    const psBox = document.getElementById('ps2');
+    if (psBox) S.ps2 = psBox.checked;
+    if (isNaN(t) || isNaN(u) || u <= 0) { out.innerHTML = ''; save(); return; }
+    save();
+    const ps = psBox && psBox.checked ? 20 : 0;
+    const need = (t * (ca.cr + u + ps) - ca.pts - 10 * ps) / u;
+    const psNote = ps ? ', with PS-II counted as an A' : '';
+    // the lowest letter grade you'd need to average
+    const avg = Object.keys(GP).filter(g => GP[g] >= need - 1e-9).pop();
+    if (need > 10) out.innerHTML = `Not reachable in ${fmtCr(u)} units${psNote}: you would need an SGPA of <b>${need.toFixed(2)}</b>.`;
+    else if (need <= 0) out.innerHTML = `You're already there${psNote}. Any grades keep you at or above ${t.toFixed(2)}.`;
+    else out.innerHTML = `You need an SGPA of <b>${need.toFixed(2)}</b> over the next ${fmtCr(u)} units${psNote}.<br><span class="small">That's about ${avg === 'A' ? 'straight A' : (avg[0] === 'A' ? 'an ' : 'a ') + avg + ' average or better'}. Tip: pick grades for your ungraded courses on the Actual tab to try it out.</span>`;
   };
-  document.getElementById('tgt').oninput = calc; document.getElementById('upc').oninput = calc; calc();
+  document.getElementById('tgt').oninput = calc; document.getElementById('upc').oninput = calc;
+  if (document.getElementById('ps2')) document.getElementById('ps2').onchange = calc;
+  calc();
 }
 
 /* ---------- dialogs ---------- */
